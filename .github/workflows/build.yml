@@ -22,12 +22,41 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/key.jks"
+          mkdir -p "$RUNNER_TEMP/artifacts"
           "$BT/zipalign" -f 4 ../FluxPhone-2.8-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" sign --ks "$RUNNER_TEMP/key.jks" --ks-pass env:KEYSTORE_PASSWORD --out FluxPhone-2.8.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify FluxPhone-2.8.apk
-          rm "$RUNNER_TEMP/key.jks"
+
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/key.jks"
+            if [ ! -s "$RUNNER_TEMP/key.jks" ]; then
+              echo "::error::Decoded keystore is empty. Check KEYSTORE_BASE64 secret."
+              exit 1
+            fi
+            "$BT/apksigner" sign \
+              --ks "$RUNNER_TEMP/key.jks" \
+              --ks-pass env:KEYSTORE_PASSWORD \
+              --out "$RUNNER_TEMP/artifacts/FluxPhone-2.8.apk" \
+              "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify "$RUNNER_TEMP/artifacts/FluxPhone-2.8.apk"
+            rm -f "$RUNNER_TEMP/key.jks"
+          else
+            echo "::warning::KEYSTORE_BASE64 or KEYSTORE_PASSWORD secret is not set; signing with a temporary debug key."
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/debug.jks" \
+              -storepass android -keypass android \
+              -alias debug -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=FluxPhone Debug,O=Debug,C=US"
+            "$BT/apksigner" sign \
+              --ks "$RUNNER_TEMP/debug.jks" \
+              --ks-pass pass:android \
+              --ks-key-alias debug \
+              --key-pass pass:android \
+              --out "$RUNNER_TEMP/artifacts/FluxPhone-2.8-debug.apk" \
+              "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify "$RUNNER_TEMP/artifacts/FluxPhone-2.8-debug.apk"
+            rm -f "$RUNNER_TEMP/debug.jks"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: FluxPhone-2.8
-          path: FluxPhone-2.8.apk
+          path: ${{ runner.temp }}/artifacts/
+          if-no-files-found: error
