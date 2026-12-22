@@ -1,0 +1,7 @@
+<resources><style name="Flux" parent="android:style/Theme.Material.NoActionBar">
+<item name="android:windowBackground">#191a1b</item><item name="android:colorAccent">#c1c9d1</item><item name="android:windowLightStatusBar">false</item><item name="android:windowLightNavigationBar">false</item><item name="android:enforceNavigationBarContrast">false</item></style><style name="SheetMotion"><item name="android:windowEnterAnimation">@anim/rise</item><item name="android:windowExitAnimation">@anim/fall</item></style><style name="OverlayWindow" parent="@style/Flux">
+<item name="android:windowIsFloating">false</item>
+<item name="android:windowIsTranslucent">true</item>
+<item name="android:backgroundDimEnabled">false</item>
+<item name="android:windowBackground">@android:color/transparent</item>
+<item name="android:windowNoTitle">true</item></style></resources>
