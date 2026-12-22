@@ -1,0 +1,4 @@
+Material Symbols Rounded. Copyright 2026 Google LLC.
+https://github.com/google/material-design-icons/tree/master/variablefont
+Licensed under the Apache License 2.0, included in Material-LICENSE.txt.
+nav.ttf, active.ttf and controls.ttf are subsets instantiated at optical size 24 and weights 300, 350 and 450.

@@ -1,6 +1,6 @@
 id=fluxphone_capture
-name=Flux Phone 2.0 - Privileged call audio
-version=2.0
-versionCode=11
+name=Flux Phone 2.8 - Privileged call audio
+version=2.8
+versionCode=19
 author=Flux Phone
 description=Mounts Flux Phone as a privileged dialer and allowlists CAPTURE_AUDIO_OUTPUT. Requires system mounting and reboot. Recording is manual and ROM dependent.

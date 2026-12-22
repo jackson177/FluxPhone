@@ -1,4 +1,6 @@
-<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/linear_out_slow_in">
- <translate android:fromYDelta="23%" android:toYDelta="0" android:duration="235"/>
- <alpha android:fromAlpha="0" android:toAlpha="1" android:duration="145"/>
+<?xml version="1.0" encoding="utf-8"?>
+<set android:interpolator="@android:interpolator/linear_out_slow_in"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <translate android:duration="235" android:fromYDelta="23.000002%" android:toYDelta="0.0" />
+    <alpha android:duration="145" android:fromAlpha="0.0" android:toAlpha="1.0" />
 </set>
