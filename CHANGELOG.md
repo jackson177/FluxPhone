@@ -1,3 +1,12 @@
+# Flux Phone 2.10 → 2.11
+
+versionCode 21 → 22, versionName 2.10 → 2.11.
+
+## UI polish
+- **Dialpad spacing (`UiTweaks.mountSquishPad`)**: Added a `14 dp` bottom margin below `SquishPad` so there is clean breathing room between the bottom row of keys (`*`, `0`, `#`) and the Call button.
+
+---
+
 # Flux Phone 2.9 → 2.10
 
 versionCode 20 → 21, versionName 2.9 → 2.10.
