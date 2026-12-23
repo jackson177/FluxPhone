@@ -66,7 +66,9 @@
 
     iput-object p1, p0, Lapp/flux/phone/SquishPad;->base:Lapp/flux/phone/Base;
 
-    iput-object p2, p0, Lapp/flux/phone/SquishPad;->onKey:Ljava/util/function/Consumer;
+    move-object/from16 v0, p2
+
+    iput-object v0, p0, Lapp/flux/phone/SquishPad;->onKey:Ljava/util/function/Consumer;
 
     move/from16 v0, p3
 
