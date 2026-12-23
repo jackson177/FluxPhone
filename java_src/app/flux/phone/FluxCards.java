@@ -69,7 +69,103 @@ public final class FluxCards {
   private static final PathInterpolator SMOOTH_DECEL = new PathInterpolator(0.2f, 0f, 0f, 1f);
   private static int selectedStatsTab = 0;
 
+  // Cached per-query metadata so Main.matches() does zero regex compilation per row
+  private static String lastQueryRef = null;
+  private static boolean lastQueryArabic = false;
+  private static boolean lastQueryPhone = false;
+  private static String lastQueryDigits = "";
+
   private FluxCards() {}
+
+  /**
+   * Zero-regex fast matcher called by Main.matches() for every contact & call-log entry.
+   * Eliminates ~2x Pattern.compile() + normalizeNumber() allocations per row per keystroke.
+   */
+  public static boolean fastMatches(String name, String num, String query) {
+    if (query == null || query.isEmpty()) return true;
+
+    // 1. Fast zero-allocation case-insensitive name match
+    if (name != null && containsIgnoreCase(name, query)) return true;
+
+    // 2. Refresh per-query flags only when the query string actually changes
+    if (query != lastQueryRef && !query.equals(lastQueryRef)) {
+      lastQueryRef = query;
+      boolean arabic = false;
+      boolean phone = true;
+      int len = query.length();
+      for (int i = 0; i < len; i++) {
+        char ch = query.charAt(i);
+        if (ch >= 0x0621 && ch <= 0x064A) arabic = true;
+        if (phone
+            && !((ch >= '0' && ch <= '9')
+                || ch == '+'
+                || ch == ' '
+                || ch == '('
+                || ch == ')'
+                || ch == '-')) {
+          phone = false;
+        }
+      }
+      lastQueryArabic = arabic;
+      lastQueryPhone = phone;
+      lastQueryDigits = phone ? extractDigits(query) : "";
+    }
+
+    // 3. Direct number substring match
+    if (num != null && !num.isEmpty()) {
+      if (num.contains(query)) return true;
+      // 4. Normalized phone digits match (only when query looks like a phone number)
+      if (lastQueryPhone && !lastQueryDigits.isEmpty()) {
+        if (extractDigits(num).contains(lastQueryDigits)) return true;
+      }
+    }
+
+    return false;
+  }
+
+  public static boolean lastQueryHasArabic() {
+    return lastQueryArabic;
+  }
+
+  private static boolean containsIgnoreCase(String haystack, String needle) {
+    int nLen = needle.length();
+    int hLen = haystack.length();
+    if (nLen == 0) return true;
+    if (nLen > hLen) return false;
+    char firstLo = Character.toLowerCase(needle.charAt(0));
+    char firstUp = Character.toUpperCase(needle.charAt(0));
+    int max = hLen - nLen;
+    for (int i = 0; i <= max; i++) {
+      char c = haystack.charAt(i);
+      if (c != firstLo && c != firstUp) continue;
+      boolean ok = true;
+      for (int j = 1; j < nLen; j++) {
+        char hc = haystack.charAt(i + j);
+        char nc = needle.charAt(j);
+        if (hc != nc && Character.toLowerCase(hc) != Character.toLowerCase(nc)) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) return true;
+    }
+    return false;
+  }
+
+  private static String extractDigits(String s) {
+    int len = s.length();
+    StringBuilder sb = null;
+    for (int i = 0; i < len; i++) {
+      char c = s.charAt(i);
+      if ((c >= '0' && c <= '9') || c == '+') {
+        if (sb != null) sb.append(c);
+      } else if (sb == null) {
+        sb = new StringBuilder(len);
+        sb.append(s, 0, i);
+      }
+    }
+    return sb != null ? sb.toString() : s;
+  }
 
   private static int dp(Context ctx, float v) {
     return Math.round(v * ctx.getResources().getDisplayMetrics().density);

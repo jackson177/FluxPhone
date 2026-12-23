@@ -1,3 +1,12 @@
+# Flux Phone 2.18 → 2.19
+
+versionCode 29 → 30, versionName 2.18 → 2.19.
+
+## Performance
+- **Instant search & contacts filtering (`FluxCards.fastMatches`, `Main.matches`)**: Eliminated two per-row `String.matches(...)` regex compilations (`.*[\u0621-\u064a].*` and `[+0-9 ()-]+`), repeated `toLowerCase()`, and repeated `PhoneNumberUtils.normalizeNumber(...)` calls that ran for every contact and call-log entry on every single keystroke. Query flags and normalized digits are now cached once per query with zero-allocation ASCII/Unicode substring scanning, keeping Arabic fuzzy matching intact.
+
+---
+
 # Flux Phone 2.17 → 2.18
 
 versionCode 28 → 29, versionName 2.17 → 2.18.

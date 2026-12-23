@@ -22559,103 +22559,39 @@
 .end method
 
 .method matches(Lapp/flux/phone/Main$P;Ljava/lang/String;)Z
-    .locals 1
-
-    .line 1963
-    invoke-virtual {p2}, Ljava/lang/String;->isEmpty()Z
-
-    move-result v0
-
-    if-nez v0, :cond_2
-
-    .line 1964
-    iget-object v0, p1, Lapp/flux/phone/Main$P;->name:Ljava/lang/String;
-
-    invoke-virtual {v0}, Ljava/lang/String;->toLowerCase()Ljava/lang/String;
-
-    move-result-object v0
-
-    invoke-virtual {v0, p2}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-
-    move-result v0
-
-    if-nez v0, :cond_2
-
-    .line 1965
-    const-string v0, ".*[\u0621-\u064a].*"
-
-    invoke-virtual {p2, v0}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
-
-    move-result v0
-
-    if-eqz v0, :cond_0
+    .locals 2
 
     iget-object v0, p1, Lapp/flux/phone/Main$P;->name:Ljava/lang/String;
+
+    iget-object v1, p1, Lapp/flux/phone/Main$P;->num:Ljava/lang/String;
+
+    invoke-static {v0, v1, p2}, Lapp/flux/phone/FluxCards;->fastMatches(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-eqz v1, :cond_check_ar
+
+    const/4 v0, 0x1
+
+    return v0
+
+    :cond_check_ar
+    invoke-static {}, Lapp/flux/phone/FluxCards;->lastQueryHasArabic()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_no
 
     invoke-static {v0, p2}, Lapp/flux/phone/Insights;->matches(Ljava/lang/String;Ljava/lang/String;)Z
 
     move-result v0
 
-    if-nez v0, :cond_2
+    return v0
 
-    .line 1966
-    :cond_0
-    iget-object v0, p1, Lapp/flux/phone/Main$P;->num:Ljava/lang/String;
+    :cond_no
+    const/4 v0, 0x0
 
-    invoke-virtual {v0, p2}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-
-    move-result v0
-
-    if-nez v0, :cond_2
-
-    .line 1967
-    const-string v0, "[+0-9 ()-]+"
-
-    invoke-virtual {p2, v0}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
-
-    move-result v0
-
-    if-eqz v0, :cond_1
-
-    .line 1968
-    invoke-static {p2}, Landroid/telephony/PhoneNumberUtils;->normalizeNumber(Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
-
-    move-result v0
-
-    if-nez v0, :cond_1
-
-    .line 1969
-    iget-object p1, p1, Lapp/flux/phone/Main$P;->num:Ljava/lang/String;
-
-    invoke-static {p1}, Landroid/telephony/PhoneNumberUtils;->normalizeNumber(Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object p1
-
-    .line 1970
-    invoke-static {p2}, Landroid/telephony/PhoneNumberUtils;->normalizeNumber(Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object p2
-
-    invoke-virtual {p1, p2}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-
-    move-result p1
-
-    if-nez p1, :cond_2
-
-    .line 1963
-    :cond_1
-    const/4 p1, 0x0
-
-    return p1
-
-    :cond_2
-    const/4 p1, 0x1
-
-    return p1
+    return v0
 .end method
 
 .method menu()V
