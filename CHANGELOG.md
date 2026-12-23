@@ -1,3 +1,12 @@
+# Flux Phone 2.13 → 2.14
+
+versionCode 24 → 25, versionName 2.13 → 2.14.
+
+## UI polish
+- **Search bar icons (`FluxCards.styleSearchLeftIcon`, `styleSearchVoiceButton`)**: Swapped to match Flux Notes exactly — left search icon now has the dynamic accent pill background (`22 dp` outer / `12 dp` inner corners, `52×44 dp`), and the right voice search icon has **no background**.
+
+---
+
 # Flux Phone 2.12 → 2.13
 
 versionCode 23 → 24, versionName 2.12 → 2.13.

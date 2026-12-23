@@ -451,19 +451,36 @@ public final class FluxCards {
   }
 
   /**
-   * Styles the search bar's right voice button as a rounded squircle (Flux Notes style),
-   * while keeping the left search icon with NO background.
+   * Styles the search bar's left search icon with the Flux Notes pill background
+   * (22 dp outer corners, 12 dp inner corners, dynamic accent fill).
    */
-  public static void styleSearchVoiceButton(Context ctx, TextView voiceBtn, int accentColor, int onAccentColor) {
-    if (voiceBtn == null) return;
+  public static void styleSearchLeftIcon(Context ctx, TextView iconBtn, int accentColor, int onAccentColor) {
+    if (iconBtn == null) return;
+    float outer = dp(ctx, 22);
+    float inner = dp(ctx, 12);
     GradientDrawable bg = new GradientDrawable();
-    bg.setCornerRadius(dp(ctx, 14));
+    bg.setCornerRadii(new float[] {outer, outer, inner, inner, inner, inner, outer, outer});
     bg.setColor(accentColor);
-    voiceBtn.setBackground(bg);
-    voiceBtn.setTextColor(onAccentColor);
+    iconBtn.setBackground(bg);
+    iconBtn.setTextColor(onAccentColor);
+    ViewGroup.LayoutParams lp = iconBtn.getLayoutParams();
+    if (lp != null) {
+      lp.width = dp(ctx, 52);
+      lp.height = dp(ctx, 44);
+      iconBtn.setLayoutParams(lp);
+    }
+  }
+
+  /**
+   * Clears the background from the search bar's right voice button (Flux Notes style).
+   */
+  public static void styleSearchVoiceButton(Context ctx, TextView voiceBtn, int fgColor, int ignored) {
+    if (voiceBtn == null) return;
+    voiceBtn.setBackground(null);
+    voiceBtn.setTextColor(fgColor);
     ViewGroup.LayoutParams lp = voiceBtn.getLayoutParams();
     if (lp != null) {
-      lp.width = dp(ctx, 50);
+      lp.width = dp(ctx, 44);
       lp.height = dp(ctx, 44);
       voiceBtn.setLayoutParams(lp);
     }

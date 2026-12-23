@@ -24823,6 +24823,12 @@
 
     iput-object v0, p0, Lapp/flux/phone/Main;->searchGlyph:Landroid/widget/TextView;
 
+    iget v3, p0, Lapp/flux/phone/Main;->accent:I
+
+    iget v7, p0, Lapp/flux/phone/Main;->onAccent:I
+
+    invoke-static {p0, v0, v3, v7}, Lapp/flux/phone/FluxCards;->styleSearchLeftIcon(Landroid/content/Context;Landroid/widget/TextView;II)V
+
     .line 477
     iget-object v0, p0, Lapp/flux/phone/Main;->searchGlyph:Landroid/widget/TextView;
 
@@ -24966,7 +24972,7 @@
     nop
 
     .line 512
-    iget v5, p0, Lapp/flux/phone/Main;->accent:I
+    iget v5, p0, Lapp/flux/phone/Main;->FG:I
 
     iget v9, p0, Lapp/flux/phone/Main;->onAccent:I
 
