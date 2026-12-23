@@ -66,6 +66,7 @@ public final class FluxCards {
         }
       };
   private static final LruCache<String, Integer> TINT_CACHE = new LruCache<>(64);
+  private static final LruCache<String, String> NORM_CACHE = new LruCache<>(2048);
   private static final PathInterpolator SMOOTH_DECEL = new PathInterpolator(0.2f, 0f, 0f, 1f);
   private static int selectedStatsTab = 0;
 
@@ -74,6 +75,7 @@ public final class FluxCards {
   private static boolean lastQueryArabic = false;
   private static boolean lastQueryPhone = false;
   private static String lastQueryDigits = "";
+  private static String[] lastQueryArabicTerms = new String[0];
   private static Runnable pendingSearch = null;
 
   private FluxCards() {}
@@ -131,12 +133,36 @@ public final class FluxCards {
       lastQueryArabic = arabic;
       lastQueryPhone = phone;
       lastQueryDigits = phone ? extractDigits(query) : "";
+      if (arabic) {
+        String nq = fastNorm(query);
+        lastQueryArabicTerms = nq.isEmpty() ? new String[0] : nq.split(" ");
+      } else {
+        lastQueryArabicTerms = new String[0];
+      }
     }
 
-    // 3. Direct number substring match
+    // 3. Zero-regex cached Arabic normalized multi-term match
+    if (lastQueryArabic && name != null && lastQueryArabicTerms.length > 0) {
+      String nn = NORM_CACHE.get(name);
+      if (nn == null) {
+        nn = fastNorm(name);
+        NORM_CACHE.put(name, nn);
+      }
+      boolean all = true;
+      for (int i = 0; i < lastQueryArabicTerms.length; i++) {
+        String term = lastQueryArabicTerms[i];
+        if (!term.isEmpty() && !nn.contains(term)) {
+          all = false;
+          break;
+        }
+      }
+      if (all) return true;
+    }
+
+    // 4. Direct number substring match
     if (num != null && !num.isEmpty()) {
       if (num.contains(query)) return true;
-      // 4. Normalized phone digits match (only when query looks like a phone number)
+      // 5. Normalized phone digits match (only when query looks like a phone number)
       if (lastQueryPhone && !lastQueryDigits.isEmpty()) {
         if (extractDigits(num).contains(lastQueryDigits)) return true;
       }
@@ -145,8 +171,44 @@ public final class FluxCards {
     return false;
   }
 
+  /**
+   * Zero-regex replacement for Insights.norm(): lowercases, strips Arabic diacritics/tatweel,
+   * normalizes Alef variants (أ إ آ -> ا), and collapses non-letter/digit runs to single spaces.
+   */
+  public static String fastNorm(String s) {
+    if (s == null || s.isEmpty()) return "";
+    int len = s.length();
+    StringBuilder sb = new StringBuilder(len);
+    boolean prevSpace = true;
+    for (int i = 0; i < len; i++) {
+      char c = s.charAt(i);
+      if ((c >= 0x064B && c <= 0x0652) || c == 0x0640) continue;
+      if (c == 0x0623 || c == 0x0625 || c == 0x0622) {
+        c = 0x0627;
+      } else if (c == 0x0649) {
+        c = 0x064A;
+      } else if (c < 128) {
+        if (c >= 'A' && c <= 'Z') c = (char) (c + 32);
+      } else {
+        c = Character.toLowerCase(c);
+      }
+      if (Character.isLetterOrDigit(c)) {
+        sb.append(c);
+        prevSpace = false;
+      } else if (!prevSpace) {
+        sb.append(' ');
+        prevSpace = true;
+      }
+    }
+    int outLen = sb.length();
+    if (outLen > 0 && sb.charAt(outLen - 1) == ' ') {
+      sb.setLength(outLen - 1);
+    }
+    return sb.toString();
+  }
+
   public static boolean lastQueryHasArabic() {
-    return lastQueryArabic;
+    return false;
   }
 
   private static boolean containsIgnoreCase(String haystack, String needle) {

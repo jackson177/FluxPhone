@@ -160,49 +160,13 @@
 .end method
 
 .method static norm(Ljava/lang/String;)Ljava/lang/String;
-    .locals 2
+    .locals 1
 
-    .line 21
-    sget-object v0, Ljava/util/Locale;->ROOT:Ljava/util/Locale;
+    invoke-static {p0}, Lapp/flux/phone/FluxCards;->fastNorm(Ljava/lang/String;)Ljava/lang/String;
 
-    invoke-virtual {p0, v0}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
+    move-result-object v0
 
-    move-result-object p0
-
-    .line 22
-    const-string v0, "[\u064b-\u0652\u0640]"
-
-    const-string v1, ""
-
-    invoke-virtual {p0, v0, v1}, Ljava/lang/String;->replaceAll(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object p0
-
-    .line 23
-    const-string v0, "[\u0623\u0625\u0622]"
-
-    const-string v1, "\u0627"
-
-    invoke-virtual {p0, v0, v1}, Ljava/lang/String;->replaceAll(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object p0
-
-    .line 24
-    const-string v0, "[^\\p{L}\\p{N}]+"
-
-    const-string v1, " "
-
-    invoke-virtual {p0, v0, v1}, Ljava/lang/String;->replaceAll(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object p0
-
-    .line 25
-    invoke-virtual {p0}, Ljava/lang/String;->trim()Ljava/lang/String;
-
-    move-result-object p0
-
-    .line 21
-    return-object p0
+    return-object v0
 .end method
 
 .method static ranked(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;

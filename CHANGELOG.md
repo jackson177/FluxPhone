@@ -1,3 +1,15 @@
+# Flux Phone 2.22 → 2.23
+
+versionCode 33 → 34, versionName 2.22 → 2.23.
+
+## Performance
+- **Instant Arabic search & typing (`FluxCards.fastNorm`, `FluxCards.fastMatches`, `Insights.norm`)**:
+  - Replaced `Insights.norm()`'s 3 per-row regex `replaceAll(...)` calls (diacritics/tatweel, Alef variants `أ إ آ → ا`, non-letter collapse) with a single-pass zero-regex character loop.
+  - Added an `LruCache<String, String>` (`NORM_CACHE`, 2048 entries) so every Arabic contact name is normalized **once** instead of thousands of times per keystroke.
+  - Arabic search now handles `أ/إ/آ → ا`, `ى → ي`, diacritics stripping, and multi-term matching right inside `FluxCards.fastMatches()`, completely removing the slow `Insights.matches()` fallback loop.
+
+---
+
 # Flux Phone 2.21 → 2.22
 
 versionCode 32 → 33, versionName 2.21 → 2.22.
