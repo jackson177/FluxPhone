@@ -23655,6 +23655,8 @@
     :goto_rec_draw
     invoke-static {v0, v12, v13, v14}, Lapp/flux/phone/UiTweaks;->addRecordingsIcon(Lapp/flux/phone/Main;Landroid/widget/FrameLayout;ZI)V
 
+    const/4 v14, 0x2
+
     const/4 v15, 0x1
 
     goto :goto_after_icon
