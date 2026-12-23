@@ -211,7 +211,9 @@
         }
     .end annotation
 
-    invoke-interface {p2}, Ljava/util/List;->size()I
+    move-object/from16 v0, p2
+
+    invoke-interface {v0}, Ljava/util/List;->size()I
 
     move-result v1
 
@@ -219,18 +221,18 @@
 
     const-wide/16 v3, 0x0
 
-    invoke-interface {p2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
 
-    move-result-object p2
+    move-result-object v7
 
     :goto_0
-    invoke-interface {p2}, Ljava/util/Iterator;->hasNext()Z
+    invoke-interface {v7}, Ljava/util/Iterator;->hasNext()Z
 
     move-result v0
 
     if-eqz v0, :cond_done
 
-    invoke-interface {p2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    invoke-interface {v7}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
     move-result-object v0
 
