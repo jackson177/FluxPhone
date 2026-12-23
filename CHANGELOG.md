@@ -1,3 +1,13 @@
+# Flux Phone 2.11 → 2.12
+
+versionCode 22 → 23, versionName 2.11 → 2.12.
+
+## Features & MD3E polish
+- **Gemini AI support (`Brain`)**: Flux AI now auto-detects Gemini API keys (starting with `AIza`) and routes them to `gemini-2.5-flash` via Google's OpenAI-compatible endpoint (`generativelanguage.googleapis.com`), skipping OpenAI's `store` field. OpenAI (`sk-...`) keys continue working as before.
+- **Keypad squish & glow sliders (`UiTweaks`, `SquishPad`)**: Added **Keypad squish** (`padSquish`, `0–150%`, default `100%`) and **Keypad glow** (`padGlow`, `0–100%`, default `64%`) sliders inside Appearance Studio.
+
+---
+
 # Flux Phone 2.10 → 2.11
 
 versionCode 21 → 22, versionName 2.10 → 2.11.

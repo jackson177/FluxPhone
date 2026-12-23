@@ -47,6 +47,38 @@
 
     invoke-virtual/range {v0 .. v9}, Lapp/flux/phone/Main;->slider(Lapp/flux/phone/Main$Sheet;Ljava/lang/String;Ljava/lang/String;IIIILjava/lang/String;Ljava/lang/Runnable;)V
 
+    const-string v2, "Keypad squish"
+
+    const-string v3, "padSquish"
+
+    const/16 v4, 0x64
+
+    const/4 v5, 0x0
+
+    const/16 v6, 0x96
+
+    const/16 v7, 0xa
+
+    const-string v8, "%"
+
+    invoke-virtual/range {v0 .. v9}, Lapp/flux/phone/Main;->slider(Lapp/flux/phone/Main$Sheet;Ljava/lang/String;Ljava/lang/String;IIIILjava/lang/String;Ljava/lang/Runnable;)V
+
+    const-string v2, "Keypad glow"
+
+    const-string v3, "padGlow"
+
+    const/16 v4, 0x40
+
+    const/4 v5, 0x0
+
+    const/16 v6, 0x64
+
+    const/4 v7, 0x4
+
+    const-string v8, "%"
+
+    invoke-virtual/range {v0 .. v9}, Lapp/flux/phone/Main;->slider(Lapp/flux/phone/Main$Sheet;Ljava/lang/String;Ljava/lang/String;IIIILjava/lang/String;Ljava/lang/Runnable;)V
+
     return-void
 .end method
 

@@ -22,7 +22,7 @@
 
 .field static foreground:Lapp/flux/phone/Main; = null
 
-.field static final intPrefs:Ljava/lang/String; = "profileRing:0:6 motionStyle:0:2 rowStyle:0:2 keyStyle:0:2 hand:0:2 keySize:48:76 keyGap:3:12 tileStyle:0:2 timerStyle:0:2 posterZoom:100:160 posterX:-25:25 posterY:-25:25 theme:0:2 weight:500:900 round:40:140 motion:50:160 shape:0:7 favoriteShape:0:7 incomingShape:0:7 height:62:98 avatar:36:60 space:0:12 callShape:0:2 ringMode:0:3 buzz:0:2 callBuzz:0:2 keyBuzz:0:2 gestureBuzz:0:2 outLook:0:3 inLook:0:3 tileSize:56:84 nameSize:24:48 nameOffset:0:80 blurRadius:2:48 brightness:20:100 rings:1:5 stroke:6:36 period:900:4000"
+.field static final intPrefs:Ljava/lang/String; = "padSquish:0:150 padGlow:0:100 profileRing:0:6 motionStyle:0:2 rowStyle:0:2 keyStyle:0:2 hand:0:2 keySize:48:76 keyGap:3:12 tileStyle:0:2 timerStyle:0:2 posterZoom:100:160 posterX:-25:25 posterY:-25:25 theme:0:2 weight:500:900 round:40:140 motion:50:160 shape:0:7 favoriteShape:0:7 incomingShape:0:7 height:62:98 avatar:36:60 space:0:12 callShape:0:2 ringMode:0:3 buzz:0:2 callBuzz:0:2 keyBuzz:0:2 gestureBuzz:0:2 outLook:0:3 inLook:0:3 tileSize:56:84 nameSize:24:48 nameOffset:0:80 blurRadius:2:48 brightness:20:100 rings:1:5 stroke:6:36 period:900:4000"
 
 .field static reminderTarget:Lapp/flux/phone/Main$P;
 

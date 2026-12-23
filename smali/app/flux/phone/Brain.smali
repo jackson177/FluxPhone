@@ -87,21 +87,38 @@
     .line 38
     const-string v2, "model"
 
+    const-string v3, "AIza"
+
+    invoke-virtual {v1, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v4
+
+    if-eqz v4, :cond_openai_model
+
+    const-string v3, "gemini-2.5-flash"
+
+    goto :goto_set_model
+
+    :cond_openai_model
     const-string v3, "gpt-4.1-mini"
 
+    :goto_set_model
     invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
     move-result-object v0
 
     .line 39
-    const-string v2, "store"
-
     const/4 v3, 0x0
+
+    if-nez v4, :cond_skip_store
+
+    const-string v2, "store"
 
     invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Z)Lorg/json/JSONObject;
 
     move-result-object v0
 
+    :cond_skip_store
     .line 40
     const-string v2, "max_completion_tokens"
 
@@ -208,8 +225,22 @@
     .line 56
     new-instance p1, Ljava/net/URL;
 
+    const-string v0, "AIza"
+
+    invoke-virtual {v1, v0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_openai_url
+
+    const-string v0, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+
+    goto :goto_open_url
+
+    :cond_openai_url
     const-string v0, "https://api.openai.com/v1/chat/completions"
 
+    :goto_open_url
     invoke-direct {p1, v0}, Ljava/net/URL;-><init>(Ljava/lang/String;)V
 
     invoke-virtual {p1}, Ljava/net/URL;->openConnection()Ljava/net/URLConnection;

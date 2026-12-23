@@ -340,6 +340,26 @@
 
     mul-float/2addr v11, v10
 
+    iget-object v10, p0, Lapp/flux/phone/SquishPad;->base:Lapp/flux/phone/Base;
+
+    iget-object v10, v10, Lapp/flux/phone/Base;->prefs:Landroid/content/SharedPreferences;
+
+    const-string v12, "padSquish"
+
+    const/16 v13, 0x64
+
+    invoke-interface {v10, v12, v13}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v10
+
+    int-to-float v10, v10
+
+    const/high16 v12, 0x42c80000    # 100.0f
+
+    div-float/2addr v10, v12
+
+    mul-float/2addr v11, v10
+
     add-float/2addr v8, v11
 
     goto :goto_2
@@ -350,6 +370,26 @@
     if-ne v10, v12, :cond_1
 
     const v10, 0x3e19999a    # 0.15f
+
+    mul-float/2addr v11, v10
+
+    iget-object v10, p0, Lapp/flux/phone/SquishPad;->base:Lapp/flux/phone/Base;
+
+    iget-object v10, v10, Lapp/flux/phone/Base;->prefs:Landroid/content/SharedPreferences;
+
+    const-string v12, "padSquish"
+
+    const/16 v13, 0x64
+
+    invoke-interface {v10, v12, v13}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v10
+
+    int-to-float v10, v10
+
+    const/high16 v12, 0x42c80000    # 100.0f
+
+    div-float/2addr v10, v12
 
     mul-float/2addr v11, v10
 
@@ -682,17 +722,29 @@
 
     aput v12, v11, v12
 
-    iget v13, v0, Lapp/flux/phone/Base;->accent:I
-
-    const v12, 0xffffff
-
-    and-int/2addr v13, v12
-
     iget v12, p0, Lapp/flux/phone/SquishPad;->glow:F
 
-    const/high16 v5, 0x42800000    # 64.0f
+    iget-object v5, v0, Lapp/flux/phone/Base;->prefs:Landroid/content/SharedPreferences;
+
+    const-string v13, "padGlow"
+
+    const/16 v10, 0x40
+
+    invoke-interface {v5, v13, v10}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v5
+
+    int-to-float v5, v5
 
     mul-float/2addr v12, v5
+
+    const/4 v10, 0x3
+
+    iget v13, v0, Lapp/flux/phone/Base;->accent:I
+
+    const v5, 0xffffff
+
+    and-int/2addr v13, v5
 
     float-to-int v5, v12
 
