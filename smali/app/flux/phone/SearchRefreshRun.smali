@@ -43,6 +43,12 @@
 
     if-eqz v0, :cond_done
 
+    invoke-virtual {v0}, Landroid/widget/ListView;->getFirstVisiblePosition()I
+
+    move-result v1
+
+    if-eqz v1, :cond_done
+
     const/4 v1, 0x0
 
     invoke-virtual {v0, v1}, Landroid/widget/ListView;->setSelection(I)V

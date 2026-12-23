@@ -96,7 +96,7 @@ public final class FluxCards {
           pendingSearch = null;
           action.run();
         };
-    MAIN.postDelayed(pendingSearch, 45L);
+    MAIN.postDelayed(pendingSearch, 140L);
   }
 
   /**

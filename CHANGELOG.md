@@ -1,3 +1,14 @@
+# Flux Phone 2.20 → 2.21
+
+versionCode 31 → 32, versionName 2.20 → 2.21.
+
+## Performance
+- **Smoother rapid typing & deleting (`FluxCards.scheduleSearch`, `SearchRefreshRun`)**:
+  - Tuned search coalescing delay from `45 ms` to **`140 ms`** so rapid typing and holding backspace coalesce into a single refresh instead of running mid-word.
+  - Only calls `ListView.setSelection(0)` when not already scrolled to the top, preventing redundant list layout/recycling resets.
+
+---
+
 # Flux Phone 2.19 → 2.20
 
 versionCode 30 → 31, versionName 2.19 → 2.20.
