@@ -8,6 +8,8 @@
     <public type="drawable" name="mono" id="0x7f020003" />
     <public type="drawable" name="tg" id="0x7f020004" />
     <public type="drawable" name="wa" id="0x7f020005" />
+    <public type="drawable" name="ic_rec_outline" id="0x7f020006" />
+    <public type="drawable" name="ic_rec_filled" id="0x7f020007" />
     <public type="mipmap" name="phone" id="0x7f030000" />
     <public type="style" name="Flux" id="0x7f040000" />
     <public type="style" name="OverlayWindow" id="0x7f040001" />

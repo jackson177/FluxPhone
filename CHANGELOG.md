@@ -1,3 +1,19 @@
+# Flux Phone 2.8 → 2.9
+
+versionCode 19 → 20, versionName 2.8 → 2.9.
+
+## Bug fixes
+- **Bluetooth car call audio focus (`CallFocus`, `Line`)**: Acquire `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE` (`USAGE_VOICE_COMMUNICATION`, `CONTENT_TYPE_SPEECH`) when calls start and when switching audio route to earpiece or speaker; dispatch `KEYCODE_MEDIA_PAUSE` if music is still active so media does not keep playing through the phone while connected to a car over Bluetooth. Release audio focus when the call ends or the service is destroyed.
+- **Flux Connect transparent system bars (`AppPanel`)**: Override `topSurface()` and `bottomSurface()` to return `0` so the status bar and navigation bar are fully transparent on WhatsApp, Telegram, and Instagram call screens (matching `Live`).
+- **Call audio route arrow spacing (`AnimatedIcon`)**: Shift the route icon slightly left (`-3.4f`), adjust symbol scale (`0.78f`), and move the dropdown chevron arrow right (`10.8f`–`15.2f`) so it is no longer crowded next to the speaker/Bluetooth icon.
+
+## UI improvements
+- **Header launcher icon without circle background (`Base.logo`, `UiTweaks`)**: Removed the circular background behind the top-left header icon and added a **Themed header icon** toggle in Appearance Studio (`headerIconThemed`, default on = dynamic accent monochrome icon, off = original unthemed launcher icon foreground).
+- **Dynamic profile ring with adjustable thickness (`Main.paintMe`, `UiTweaks`)**: Added a dynamic accent-colored ring around the profile avatar in the header with a **Profile ring thickness** slider (`profileRing`, `0–6 dp`, default `2 dp`) in Appearance Studio.
+- **Recordings nav tab icon (`Main.navbar`, `ic_rec_outline`, `ic_rec_filled`)**: Recordings tab now uses an unfilled outline microphone icon when unselected and a filled microphone icon when selected.
+
+---
+
 # Flux Phone 2.0 → 2.8
 
 versionCode 11 → 19, versionName 2.0 → 2.8. minSdk 31 and targetSdk 35 are unchanged. Both APKs use the same signing certificate.

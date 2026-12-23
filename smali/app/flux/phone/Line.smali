@@ -1357,6 +1357,18 @@
 .method legacy(I)V
     .locals 1
 
+    const/4 v0, 0x1
+
+    if-eq p1, v0, :cond_focus_leg
+
+    const/16 v0, 0x8
+
+    if-ne p1, v0, :cond_skip_leg
+
+    :cond_focus_leg
+    invoke-static {p0}, Lapp/flux/phone/CallFocus;->hold(Landroid/content/Context;)V
+
+    :cond_skip_leg
     .line 68
     :try_start_0
     invoke-virtual {p0, p1}, Lapp/flux/phone/Line;->setAudioRoute(I)V
@@ -1455,6 +1467,8 @@
     sget-object v0, Lapp/flux/phone/Line;->lines:Ljava/util/ArrayList;
 
     invoke-virtual {v0, p1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+    invoke-static {p0}, Lapp/flux/phone/CallFocus;->hold(Landroid/content/Context;)V
 
     .line 231
     invoke-static {p1}, Lapp/flux/phone/Connect;->source(Landroid/telecom/Call;)Ljava/lang/String;
@@ -1698,6 +1712,16 @@
 
     invoke-virtual {v0, p1}, Ljava/util/ArrayList;->remove(Ljava/lang/Object;)Z
 
+    invoke-virtual {v0}, Ljava/util/ArrayList;->isEmpty()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_keep_focus
+
+    invoke-static {p0}, Lapp/flux/phone/CallFocus;->release(Landroid/content/Context;)V
+
+    :cond_keep_focus
+
     .line 254
     sget-object v0, Lapp/flux/phone/Line;->ids:Ljava/util/Map;
 
@@ -1737,6 +1761,8 @@
     iget-object v0, p0, Lapp/flux/phone/Line;->recorder:Lapp/flux/phone/Recorder;
 
     invoke-virtual {v0, p0}, Lapp/flux/phone/Recorder;->stop(Landroid/content/Context;)V
+
+    invoke-static {p0}, Lapp/flux/phone/CallFocus;->release(Landroid/content/Context;)V
 
     .line 276
     sget-object v0, Lapp/flux/phone/Line;->service:Lapp/flux/phone/Line;
@@ -3322,6 +3348,18 @@
 .method route(I)V
     .locals 3
 
+    const/4 v0, 0x1
+
+    if-eq p1, v0, :cond_focus_rt
+
+    const/16 v0, 0x8
+
+    if-ne p1, v0, :cond_skip_rt
+
+    :cond_focus_rt
+    invoke-static {p0}, Lapp/flux/phone/CallFocus;->hold(Landroid/content/Context;)V
+
+    :cond_skip_rt
     .line 61
     iget v0, p0, Lapp/flux/phone/Line;->generation:I
 

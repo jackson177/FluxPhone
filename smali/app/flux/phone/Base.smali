@@ -2326,21 +2326,7 @@
     invoke-direct {v0, p0}, Landroid/widget/ImageView;-><init>(Landroid/content/Context;)V
 
     .line 358
-    const v1, 0x7f020003
-
-    invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageResource(I)V
-
-    .line 359
-    iget v1, p0, Lapp/flux/phone/Base;->BG:I
-
-    invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setColorFilter(I)V
-
-    .line 360
-    iget v1, p0, Lapp/flux/phone/Base;->accent:I
-
-    const/16 v2, 0x64
-
-    invoke-virtual {p0, v0, v1, v2}, Lapp/flux/phone/Base;->bg(Landroid/view/View;II)V
+    invoke-static {p0, v0}, Lapp/flux/phone/UiTweaks;->styleLogo(Lapp/flux/phone/Base;Landroid/widget/ImageView;)V
 
     .line 361
     sget-object v1, Landroid/widget/ImageView$ScaleType;->CENTER_CROP:Landroid/widget/ImageView$ScaleType;

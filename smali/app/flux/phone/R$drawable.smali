@@ -27,6 +27,10 @@
 
 .field public static final wa:I = 0x7f020005
 
+.field public static final ic_rec_outline:I = 0x7f020006
+
+.field public static final ic_rec_filled:I = 0x7f020007
+
 
 # direct methods
 .method public constructor <init>()V

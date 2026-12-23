@@ -358,14 +358,14 @@
     if-eqz v1, :cond_3
 
     .line 65
-    const v1, -0x40333333    # -1.6f
+    const v1, -0x3fa66666    # -3.4f
 
     invoke-virtual {p1, v1, v10}, Landroid/graphics/Canvas;->translate(FF)V
 
     .line 66
     iget v1, p0, Lapp/flux/phone/AnimatedIcon;->output:I
 
-    const v2, 0x3f59999a    # 0.85f
+    const v2, 0x3f47ae14    # 0.78f
 
     invoke-virtual {p0, p1, v1, v3, v2}, Lapp/flux/phone/AnimatedIcon;->symbol(Landroid/graphics/Canvas;IFF)V
 
@@ -384,15 +384,15 @@
     invoke-virtual {v1, v2}, Landroid/graphics/Paint;->setStrokeWidth(F)V
 
     .line 69
-    const/high16 v5, 0x3f800000    # 1.0f
+    const v5, 0x3f99999a    # 1.2f
 
     iget-object v6, p0, Lapp/flux/phone/AnimatedIcon;->brush:Landroid/graphics/Paint;
 
-    const/high16 v2, 0x41100000    # 9.0f
+    const v2, 0x412ccccd    # 10.8f
 
     const/high16 v3, -0x40800000    # -1.0f
 
-    const/high16 v4, 0x41300000    # 11.0f
+    const/high16 v4, 0x41500000    # 13.0f
 
     move-object v1, p1
 
@@ -403,11 +403,11 @@
 
     iget-object v5, p0, Lapp/flux/phone/AnimatedIcon;->brush:Landroid/graphics/Paint;
 
-    const/high16 v1, 0x41300000    # 11.0f
+    const/high16 v1, 0x41500000    # 13.0f
 
-    const/high16 v2, 0x3f800000    # 1.0f
+    const v2, 0x3f99999a    # 1.2f
 
-    const/high16 v3, 0x41500000    # 13.0f
+    const v3, 0x41733333    # 15.2f
 
     move-object v0, p1
 

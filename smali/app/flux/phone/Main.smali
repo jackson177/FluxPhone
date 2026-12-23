@@ -16,13 +16,13 @@
 
 
 # static fields
-.field static final boolPrefs:Ljava/lang/String; = "snap sticky compactNav photoTone kinetic showRecordings dynamic black firstOnly slowPill collapse favBox expandRows floating blur cover swipe slide t9 compact denseList edge cropCover floatCall minimize wave index twoRows stats"
+.field static final boolPrefs:Ljava/lang/String; = "headerIconThemed snap sticky compactNav photoTone kinetic showRecordings dynamic black firstOnly slowPill collapse favBox expandRows floating blur cover swipe slide t9 compact denseList edge cropCover floatCall minimize wave index twoRows stats"
 
 .field static final destinations:[Ljava/lang/String;
 
 .field static foreground:Lapp/flux/phone/Main; = null
 
-.field static final intPrefs:Ljava/lang/String; = "motionStyle:0:2 rowStyle:0:2 keyStyle:0:2 hand:0:2 keySize:48:76 keyGap:3:12 tileStyle:0:2 timerStyle:0:2 posterZoom:100:160 posterX:-25:25 posterY:-25:25 theme:0:2 weight:500:900 round:40:140 motion:50:160 shape:0:7 favoriteShape:0:7 incomingShape:0:7 height:62:98 avatar:36:60 space:0:12 callShape:0:2 ringMode:0:3 buzz:0:2 callBuzz:0:2 keyBuzz:0:2 gestureBuzz:0:2 outLook:0:3 inLook:0:3 tileSize:56:84 nameSize:24:48 nameOffset:0:80 blurRadius:2:48 brightness:20:100 rings:1:5 stroke:6:36 period:900:4000"
+.field static final intPrefs:Ljava/lang/String; = "profileRing:0:6 motionStyle:0:2 rowStyle:0:2 keyStyle:0:2 hand:0:2 keySize:48:76 keyGap:3:12 tileStyle:0:2 timerStyle:0:2 posterZoom:100:160 posterX:-25:25 posterY:-25:25 theme:0:2 weight:500:900 round:40:140 motion:50:160 shape:0:7 favoriteShape:0:7 incomingShape:0:7 height:62:98 avatar:36:60 space:0:12 callShape:0:2 ringMode:0:3 buzz:0:2 callBuzz:0:2 keyBuzz:0:2 gestureBuzz:0:2 outLook:0:3 inLook:0:3 tileSize:56:84 nameSize:24:48 nameOffset:0:80 blurRadius:2:48 brightness:20:100 rings:1:5 stroke:6:36 period:900:4000"
 
 .field static reminderTarget:Lapp/flux/phone/Main$P;
 
@@ -2243,6 +2243,8 @@
     const-string v3, "blur"
 
     invoke-virtual {v0, v3, v1, v2}, Lapp/flux/phone/Main$Sheet;->toggle(Ljava/lang/String;Ljava/lang/String;I)V
+
+    invoke-static {p0, v0}, Lapp/flux/phone/UiTweaks;->addAppearanceOptions(Lapp/flux/phone/Main;Lapp/flux/phone/Main$Sheet;)V
 
     .line 1572
     invoke-virtual {v0}, Lapp/flux/phone/Main$Sheet;->show()V
@@ -23633,6 +23635,29 @@
     iget v14, v0, Lapp/flux/phone/Main;->DIM:I
 
     :goto_3
+    const/16 v15, 0x8
+
+    if-ne v8, v15, :cond_not_rec
+
+    iget v13, v0, Lapp/flux/phone/Main;->tab:I
+
+    if-ne v13, v8, :cond_rec_unsel
+
+    const/4 v13, 0x1
+
+    goto :goto_rec_draw
+
+    :cond_rec_unsel
+    const/4 v13, 0x0
+
+    :goto_rec_draw
+    invoke-static {v0, v12, v13, v14}, Lapp/flux/phone/UiTweaks;->addRecordingsIcon(Lapp/flux/phone/Main;Landroid/widget/FrameLayout;ZI)V
+
+    const/4 v15, 0x1
+
+    goto :goto_after_icon
+
+    :cond_not_rec
     const/16 v15, 0x19
 
     invoke-virtual {v0, v13, v15, v14}, Lapp/flux/phone/Main;->icon(III)Landroid/widget/TextView;
@@ -23673,6 +23698,7 @@
 
     invoke-virtual {v12, v13, v3}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
+    :goto_after_icon
     .line 764
     iget v3, v0, Lapp/flux/phone/Main;->tab:I
 
@@ -26288,6 +26314,8 @@
     iget-object p2, p0, Lapp/flux/phone/Main;->me:Landroid/widget/FrameLayout;
 
     if-ne p1, p2, :cond_2
+
+    invoke-static {p0, p1}, Lapp/flux/phone/UiTweaks;->applyProfileRing(Lapp/flux/phone/Base;Landroid/widget/FrameLayout;)V
 
     invoke-virtual {p3}, Ljava/lang/String;->isEmpty()Z
 

@@ -63,6 +63,22 @@
     return-void
 .end method
 
+.method bottomSurface()I
+    .locals 1
+
+    const/4 v0, 0x0
+
+    return v0
+.end method
+
+.method topSurface()I
+    .locals 1
+
+    const/4 v0, 0x0
+
+    return v0
+.end method
+
 .method protected onStart()V
     .locals 0
 
