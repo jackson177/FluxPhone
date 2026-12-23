@@ -1,3 +1,14 @@
+# Flux Phone 2.12 → 2.13
+
+versionCode 23 → 24, versionName 2.12 → 2.13.
+
+## MD3E UI overhaul (inspired by Flux Notes, Flux Gallery & Flux Play)
+- **Favorite people hero carousel (`FluxCards.buildFavoritesCarousel`, `CardBridge`)**: Replaced the small favorite circles with full-bleed rounded hero cards (`28 dp` corners, peeking next card, animated dot/pill indicators). Each card displays the **name at top-left**, **frosted options button (`⋯`) at top-right**, cover photo with subtle top/bottom scrim (or tonal fallback), and a **call button at bottom-right dynamically tinted from the person's cover photo**.
+- **Connected stats segmented tabs (`FluxCards.buildStatsTabs`, `CardBridge`)**: Restyled `Calls | Missed | Talk time` into Flux Notes / Flux Gallery-style connected MD3E tabs (`28 dp` outer capsule, `24 dp` outer / `8 dp` inner corners, active accent pill highlight, tap active tab or long-press to open full Statistics).
+- **Flux Notes-style search bar (`FluxCards.styleSearchVoiceButton`)**: Kept the left search icon with **no background** and styled the right voice search icon with a rounded-squircle accent background (`50×44 dp`, `14 dp` corners).
+
+---
+
 # Flux Phone 2.11 → 2.12
 
 versionCode 22 → 23, versionName 2.11 → 2.12.

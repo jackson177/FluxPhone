@@ -24968,9 +24968,9 @@
     .line 512
     iget v5, p0, Lapp/flux/phone/Main;->accent:I
 
-    const/16 v9, 0x20
+    iget v9, p0, Lapp/flux/phone/Main;->onAccent:I
 
-    invoke-virtual {p0, v0, v5, v9}, Lapp/flux/phone/Main;->bg(Landroid/view/View;II)V
+    invoke-static {p0, v0, v5, v9}, Lapp/flux/phone/FluxCards;->styleSearchVoiceButton(Landroid/content/Context;Landroid/widget/TextView;II)V
 
     .line 513
     iget-object v5, p0, Lapp/flux/phone/Main;->root:Landroid/widget/LinearLayout;
@@ -29181,6 +29181,11 @@
     if-eqz v3, :cond_1f
 
     .line 2034
+    iget-object v3, v0, Lapp/flux/phone/Main;->top:Landroid/widget/LinearLayout;
+
+    invoke-static {v0, v3}, Lapp/flux/phone/CardBridge;->mountFavorites(Lapp/flux/phone/Main;Landroid/widget/LinearLayout;)Z
+
+    goto/16 :goto_b
     iget-object v3, v0, Lapp/flux/phone/Main;->prefs:Landroid/content/SharedPreferences;
 
     const-string v9, "twoRows"
@@ -34038,6 +34043,23 @@
 .end method
 
 .method statsCard(Landroid/widget/LinearLayout;Ljava/util/List;)V
+    .locals 0
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(",
+            "Landroid/widget/LinearLayout;",
+            "Ljava/util/List<",
+            "Lapp/flux/phone/Main$P;",
+            ">;)V"
+        }
+    .end annotation
+
+    invoke-static {p0, p1, p2}, Lapp/flux/phone/CardBridge;->mountStats(Lapp/flux/phone/Main;Landroid/widget/LinearLayout;Ljava/util/List;)V
+
+    return-void
+.end method
+
+.method statsCardLegacy(Landroid/widget/LinearLayout;Ljava/util/List;)V
     .locals 18
     .annotation system Ldalvik/annotation/Signature;
         value = {
