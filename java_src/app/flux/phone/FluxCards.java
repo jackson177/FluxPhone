@@ -12,6 +12,7 @@ import android.graphics.ImageDecoder;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -23,6 +24,7 @@ import android.text.TextUtils;
 import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
@@ -41,14 +43,16 @@ import java.util.concurrent.Executors;
 
 /**
  * Pure Android-SDK UI builder for Flux Phone's MD3E upgrade:
- *  1. Favorite people hero carousel (matching Flux Gallery / Flux Notes):
- *     - Tall hero cards (196 dp) with 30 dp corner radius
- *     - Next card peeks as a clean vertical rounded pill on the right
- *     - Smooth, non-bouncing width-morph sliding (zero overshoot, zero zoom)
+ *  1. Favorite people hero carousel (matching Flux Gallery exactly):
+ *     - Hero card proportions match Flux Gallery (~0.84x active width, 250–290 dp)
+ *     - Zero-jank vertical pill sneak-peek using GPU translationX + Canvas.clipPath
+ *       (zero measure/layout/requestLayout calls during swipe or settle)
+ *     - Smooth emphasized-decelerate settling (no bounce, no overshoot, no zoom)
+ *     - No top-right options button: tap-and-hold anywhere on a card opens the contact menu
+ *     - Each person's call button has a DIFFERENT expressive MD3E shape tinted from their photo
  *     - High-resolution cover photos (tries display_photo first, up to 1080 px)
- *     - Expressive MD3E scalloped call button tinted from the cover photo with crisp vector phone icon
  *  2. Connected MD3E segmented tabs for the stats strip (Calls | Missed | Talk time):
- *     - Tapping any segment opens the full Statistics view immediately
+ *     - Opens full Statistics directly with zero layout flicker
  *  3. Flux Notes-style search bar helpers.
  */
 public final class FluxCards {
@@ -80,7 +84,7 @@ public final class FluxCards {
   }
 
   /**
-   * Builds the Flux Gallery / Flux Notes-style hero carousel of favorite contacts.
+   * Builds the Flux Gallery-matched hero carousel of favorite contacts.
    */
   public static View buildFavoritesCarousel(
       Activity activity,
@@ -104,17 +108,22 @@ public final class FluxCards {
       return wrap;
     }
 
+    int screenW = activity.getResources().getDisplayMetrics().widthPixels;
     int horizPad = dp(activity, 14);
-    int cardH = dp(activity, 196);
     int gapPx = count > 1 ? dp(activity, 10) : 0;
-    int peekPx = count > 1 ? dp(activity, 58) : 0;
+    int peekPx = count > 1 ? dp(activity, 60) : 0;
+    int availW = Math.max(dp(activity, 200), screenW - horizPad * 2);
+    int activeW = count > 1 ? Math.max(dp(activity, 200), availW - gapPx - peekPx) : availW;
+    // Match Flux Gallery's tall near-square hero card ratio (~0.84 * activeWidth)
+    int cardH = Math.max(dp(activity, 252), Math.min(dp(activity, 290), Math.round(activeW * 0.84f)));
 
     final int[] paletteFallback = {
       0xFF2B4C3B, 0xFF3E355C, 0xFF4A3429, 0xFF264054, 0xFF4A2B3D, 0xFF2F4547
     };
 
     final CardEntry[] entries = new CardEntry[count];
-    final PeekCarousel carousel = new PeekCarousel(activity, entries, gapPx, peekPx, cardH, horizPad);
+    final PeekCarousel carousel =
+        new PeekCarousel(activity, entries, activeW, gapPx, peekPx, cardH, horizPad);
 
     for (int i = 0; i < count; i++) {
       final int idx = i;
@@ -126,14 +135,9 @@ public final class FluxCards {
       int fallbackBase = paletteFallback[Math.abs(name.hashCode()) % paletteFallback.length];
       int fallbackTint = deriveVibrantTint(fallbackBase);
 
-      FrameLayout card = new FrameLayout(activity);
-      GradientDrawable cardBg = new GradientDrawable();
-      cardBg.setCornerRadius(dpf(activity, 30));
-      cardBg.setColor(fallbackBase);
-      card.setBackground(cardBg);
-      card.setClipToOutline(true);
+      RoundedClipCard card = new RoundedClipCard(activity, fallbackBase, dpf(activity, 32));
 
-      // 1. Cover photo layer
+      // 1. Cover photo layer (fixed size, horizontally shifted via translationX for smooth peek)
       ImageView cover = new ImageView(activity);
       cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
       card.addView(
@@ -146,49 +150,49 @@ public final class FluxCards {
       topScrim.setBackground(
           new GradientDrawable(
               GradientDrawable.Orientation.TOP_BOTTOM,
-              new int[] {0xB8080A0C, 0x28080A0C, 0x00080A0C}));
+              new int[] {0xB8080A0C, 0x26080A0C, 0x00080A0C}));
       card.addView(
           topScrim,
           new FrameLayout.LayoutParams(
-              FrameLayout.LayoutParams.MATCH_PARENT, dp(activity, 82), Gravity.TOP));
+              FrameLayout.LayoutParams.MATCH_PARENT, dp(activity, 88), Gravity.TOP));
 
       View botScrim = new View(activity);
       botScrim.setBackground(
           new GradientDrawable(
               GradientDrawable.Orientation.BOTTOM_TOP,
-              new int[] {0x9E080A0C, 0x00080A0C}));
+              new int[] {0xA6080A0C, 0x00080A0C}));
       card.addView(
           botScrim,
           new FrameLayout.LayoutParams(
-              FrameLayout.LayoutParams.MATCH_PARENT, dp(activity, 74), Gravity.BOTTOM));
+              FrameLayout.LayoutParams.MATCH_PARENT, dp(activity, 82), Gravity.BOTTOM));
 
-      // 3. Content overlay container so all overlays fade cleanly when card is peeking
+      // 3. Content overlay container so overlays fade cleanly when card is peeking
       FrameLayout overlay = new FrameLayout(activity);
       card.addView(
           overlay,
           new FrameLayout.LayoutParams(
               FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-      // Subtle big initial watermark when there is no photo.
+      // Subtle big initial watermark when there is no photo
       TextView monogram = new TextView(activity);
       monogram.setText(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase());
       monogram.setTextColor(0x33FFFFFF);
-      monogram.setTextSize(TypedValue.COMPLEX_UNIT_SP, 76);
+      monogram.setTextSize(TypedValue.COMPLEX_UNIT_SP, 92);
       monogram.setTypeface(boldFont != null ? boldFont : Typeface.DEFAULT_BOLD);
       FrameLayout.LayoutParams mp =
           new FrameLayout.LayoutParams(
               FrameLayout.LayoutParams.WRAP_CONTENT,
               FrameLayout.LayoutParams.WRAP_CONTENT,
               Gravity.BOTTOM | Gravity.START);
-      mp.leftMargin = dp(activity, 20);
-      mp.bottomMargin = dp(activity, 4);
+      mp.leftMargin = dp(activity, 22);
+      mp.bottomMargin = dp(activity, 8);
       overlay.addView(monogram, mp);
 
-      // Name at top-left
+      // Name at top-left (clean full width since top-right options button is removed)
       TextView title = new TextView(activity);
       title.setText(name);
       title.setTextColor(Color.WHITE);
-      title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+      title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
       title.setTypeface(boldFont != null ? boldFont : Typeface.DEFAULT_BOLD);
       title.setSingleLine(true);
       title.setEllipsize(TextUtils.TruncateAt.END);
@@ -199,35 +203,12 @@ public final class FluxCards {
               Gravity.TOP | Gravity.START);
       tp.leftMargin = dp(activity, 20);
       tp.topMargin = dp(activity, 18);
-      tp.rightMargin = dp(activity, 68);
+      tp.rightMargin = dp(activity, 20);
       overlay.addView(title, tp);
 
-      // Options button at top-right (frosted dark circle)
-      TextView optBtn = new TextView(activity);
-      optBtn.setText("\u22EF");
-      optBtn.setTextColor(Color.WHITE);
-      optBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-      optBtn.setGravity(Gravity.CENTER);
-      optBtn.setTypeface(Typeface.DEFAULT_BOLD);
-      optBtn.setContentDescription("Options for " + name);
-      GradientDrawable optBg = new GradientDrawable();
-      optBg.setShape(GradientDrawable.OVAL);
-      optBg.setColor(0x99121518);
-      optBg.setStroke(dp(activity, 1), 0x33FFFFFF);
-      optBtn.setBackground(optBg);
-      optBtn.setOnClickListener(
-          v -> {
-            v.performHapticFeedback(3);
-            if (onOpt != null) onOpt.run();
-          });
-      FrameLayout.LayoutParams op =
-          new FrameLayout.LayoutParams(dp(activity, 40), dp(activity, 40), Gravity.TOP | Gravity.END);
-      op.topMargin = dp(activity, 14);
-      op.rightMargin = dp(activity, 14);
-      overlay.addView(optBtn, op);
-
-      // Expressive MD3E call button at bottom-right with crisp vector phone handset
-      final Md3eCallButton callBtn = new Md3eCallButton(activity, fallbackTint);
+      // Unique expressive MD3E call button per person at bottom-right
+      int shapeKind = Math.abs(i) % Md3eCallButton.SHAPE_COUNT;
+      final Md3eCallButton callBtn = new Md3eCallButton(activity, fallbackTint, shapeKind);
       callBtn.setContentDescription("Call " + name);
       callBtn.setOnClickListener(
           v -> {
@@ -237,12 +218,12 @@ public final class FluxCards {
           });
       FrameLayout.LayoutParams bp =
           new FrameLayout.LayoutParams(
-              dp(activity, 56), dp(activity, 56), Gravity.BOTTOM | Gravity.END);
-      bp.bottomMargin = dp(activity, 14);
-      bp.rightMargin = dp(activity, 14);
+              dp(activity, 60), dp(activity, 60), Gravity.BOTTOM | Gravity.END);
+      bp.bottomMargin = dp(activity, 16);
+      bp.rightMargin = dp(activity, 16);
       overlay.addView(callBtn, bp);
 
-      // Tapping active card places call; tapping peeking card smoothly slides it into view
+      // Tap active card to call; tap peeking card to slide it into focus
       card.setOnClickListener(
           v -> {
             if (carousel.getCurrentIndex() == idx) {
@@ -253,66 +234,37 @@ public final class FluxCards {
             }
           });
 
+      // Long-press anywhere on the card opens the contact menu (replaces top-right button)
+      card.setOnLongClickListener(
+          v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            if (onOpt != null) onOpt.run();
+            return true;
+          });
+
       // Load high-res photo + extract vibrant tint asynchronously
       if (photoUri != null && !photoUri.isEmpty()) {
         loadCoverAsync(activity, photoUri, cover, monogram, callBtn);
       }
 
       carousel.addView(card);
-      entries[i] = new CardEntry(card, cardBg, overlay, topScrim, botScrim, optBtn, callBtn);
+      entries[i] = new CardEntry(card, cover, overlay, topScrim, botScrim, callBtn);
     }
 
     wrap.addView(
         carousel,
         new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, cardH));
 
-    // Animated smooth pill/dot indicator underneath (matches Flux Notes / Flux Gallery)
+    // Single custom Canvas-drawn dot indicator (ZERO requestLayout calls during swipe!)
     if (count > 1) {
       int dotsCount = Math.min(count, 10);
-      LinearLayout dotsRow = new LinearLayout(activity);
-      dotsRow.setOrientation(LinearLayout.HORIZONTAL);
-      dotsRow.setGravity(Gravity.CENTER);
+      DotsIndicator dots = new DotsIndicator(activity, dotsCount, accentColor, 0x55FFFFFF);
       LinearLayout.LayoutParams dpWrap =
-          new LinearLayout.LayoutParams(
-              LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+          new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 12));
       dpWrap.topMargin = dp(activity, 10);
       dpWrap.bottomMargin = dp(activity, 2);
-      wrap.addView(dotsRow, dpWrap);
-
-      final View[] dots = new View[dotsCount];
-      final int activeW = dp(activity, 24);
-      final int idleW = dp(activity, 6);
-      final int dotH = dp(activity, 6);
-
-      for (int i = 0; i < dotsCount; i++) {
-        View dot = new View(activity);
-        GradientDrawable dbg = new GradientDrawable();
-        dbg.setCornerRadius(dotH / 2f);
-        dbg.setColor(i == 0 ? accentColor : 0x55FFFFFF);
-        dot.setBackground(dbg);
-        LinearLayout.LayoutParams dlp =
-            new LinearLayout.LayoutParams(i == 0 ? activeW : idleW, dotH);
-        dlp.leftMargin = dp(activity, 3);
-        dlp.rightMargin = dp(activity, 3);
-        dotsRow.addView(dot, dlp);
-        dots[i] = dot;
-      }
-
-      carousel.setPositionListener(
-          pos -> {
-            float mappedPos = Math.min(pos, dotsCount - 1);
-            for (int i = 0; i < dotsCount; i++) {
-              float prox = clamp01(1f - Math.abs(i - mappedPos));
-              int wantW = Math.round(idleW + (activeW - idleW) * prox);
-              ViewGroup.LayoutParams lp = dots[i].getLayoutParams();
-              if (lp.width != wantW) {
-                lp.width = wantW;
-                dots[i].setLayoutParams(lp);
-              }
-              ((GradientDrawable) dots[i].getBackground())
-                  .setColor(blendColor(0x55FFFFFF, accentColor, prox));
-            }
-          });
+      wrap.addView(dots, dpWrap);
+      carousel.setPositionListener(pos -> dots.setPosition(Math.min(pos, dotsCount - 1)));
     }
 
     return wrap;
@@ -331,39 +283,135 @@ public final class FluxCards {
     void onPosition(float pos);
   }
 
+  /**
+   * Single lightweight custom View for smooth animated pill/dot indicators.
+   * Redraws via invalidate() only — never calls requestLayout() during swipe.
+   */
+  private static final class DotsIndicator extends View {
+    private final int count;
+    private final int activeColor;
+    private final int idleColor;
+    private final float activeW;
+    private final float idleW;
+    private final float dotH;
+    private final float gap;
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF rect = new RectF();
+    private float position = 0f;
+
+    DotsIndicator(Context ctx, int count, int activeColor, int idleColor) {
+      super(ctx);
+      this.count = count;
+      this.activeColor = activeColor;
+      this.idleColor = idleColor;
+      this.activeW = dpf(ctx, 24);
+      this.idleW = dpf(ctx, 6);
+      this.dotH = dpf(ctx, 6);
+      this.gap = dpf(ctx, 6);
+    }
+
+    void setPosition(float pos) {
+      this.position = pos;
+      invalidate();
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+      float totalW = 0f;
+      for (int i = 0; i < count; i++) {
+        float prox = clamp01(1f - Math.abs(i - position));
+        totalW += idleW + (activeW - idleW) * prox;
+        if (i < count - 1) totalW += gap;
+      }
+      float x = (getWidth() - totalW) * 0.5f;
+      float top = (getHeight() - dotH) * 0.5f;
+      float r = dotH * 0.5f;
+      for (int i = 0; i < count; i++) {
+        float prox = clamp01(1f - Math.abs(i - position));
+        float w = idleW + (activeW - idleW) * prox;
+        paint.setColor(blendColor(idleColor, activeColor, prox));
+        rect.set(x, top, x + w, top + dotH);
+        canvas.drawRoundRect(rect, r, r, paint);
+        x += w + gap;
+      }
+    }
+  }
+
+  /**
+   * FrameLayout with fixed measured bounds that clips its visible region to a rounded rect
+   * on every draw pass — zero measure/layout/outline rebuild during swipe animations.
+   */
+  private static final class RoundedClipCard extends FrameLayout {
+    private final Path clipPath = new Path();
+    private final RectF clipRect = new RectF();
+    private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float clipW = -1f;
+    private float clipRadius;
+
+    RoundedClipCard(Context ctx, int fallbackColor, float initialRadius) {
+      super(ctx);
+      this.clipRadius = initialRadius;
+      bgPaint.setColor(fallbackColor);
+      setWillNotDraw(false);
+    }
+
+    void setClip(float width, float radius) {
+      if (Math.abs(this.clipW - width) > 0.25f || Math.abs(this.clipRadius - radius) > 0.25f) {
+        this.clipW = width;
+        this.clipRadius = radius;
+        invalidate();
+      }
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+      float w = clipW >= 0f ? clipW : getWidth();
+      float h = getHeight();
+      if (w <= 1f || h <= 1f) return;
+      float maxR = Math.min(w * 0.5f, h * 0.5f);
+      float r = Math.min(clipRadius, maxR);
+      clipPath.reset();
+      clipRect.set(0f, 0f, w, h);
+      clipPath.addRoundRect(clipRect, r, r, Path.Direction.CW);
+      int save = canvas.save();
+      canvas.clipPath(clipPath);
+      canvas.drawRect(clipRect, bgPaint);
+      super.dispatchDraw(canvas);
+      canvas.restoreToCount(save);
+    }
+  }
+
   private static final class CardEntry {
-    final FrameLayout card;
-    final GradientDrawable bg;
+    final RoundedClipCard card;
+    final ImageView cover;
     final View overlay;
     final View topScrim;
     final View botScrim;
-    final View optBtn;
     final View callBtn;
 
     CardEntry(
-        FrameLayout card,
-        GradientDrawable bg,
+        RoundedClipCard card,
+        ImageView cover,
         View overlay,
         View topScrim,
         View botScrim,
-        View optBtn,
         View callBtn) {
       this.card = card;
-      this.bg = bg;
+      this.cover = cover;
       this.overlay = overlay;
       this.topScrim = topScrim;
       this.botScrim = botScrim;
-      this.optBtn = optBtn;
       this.callBtn = callBtn;
     }
   }
 
   /**
-   * Custom touch-driven hero carousel implementing Flux Gallery / Flux Notes / Flux Files'
-   * smooth non-bouncing vertical-pill sneak-peek morph.
+   * Zero-jank touch-driven hero carousel matching Flux Gallery's vertical-pill sneak-peek morph.
+   * Cards are measured & laid out once at fixed activeW x cardH.
    */
   private static final class PeekCarousel extends FrameLayout {
     private final CardEntry[] entries;
+    private final int fixedActiveW;
     private final int gapPx;
     private final int peekPx;
     private final int cardH;
@@ -383,16 +431,23 @@ public final class FluxCards {
     private PositionListener listener;
 
     PeekCarousel(
-        Context ctx, CardEntry[] entries, int gapPx, int peekPx, int cardH, int horizPad) {
+        Context ctx,
+        CardEntry[] entries,
+        int fixedActiveW,
+        int gapPx,
+        int peekPx,
+        int cardH,
+        int horizPad) {
       super(ctx);
       this.entries = entries;
+      this.fixedActiveW = fixedActiveW;
       this.gapPx = gapPx;
       this.peekPx = peekPx;
       this.cardH = cardH;
       this.horizPad = horizPad;
       this.touchSlop = ViewConfiguration.get(ctx).getScaledTouchSlop();
-      this.cornerActive = dpf(ctx, 30);
-      this.cornerPeek = dpf(ctx, 28);
+      this.cornerActive = dpf(ctx, 32);
+      this.cornerPeek = dpf(ctx, 30);
       setClipChildren(true);
       setClipToPadding(true);
     }
@@ -405,13 +460,11 @@ public final class FluxCards {
       this.listener = l;
     }
 
-    private int usableWidth() {
-      return Math.max(1, getWidth() - horizPad * 2);
-    }
-
     private float activeWidth() {
-      if (entries.length <= 1) return usableWidth();
-      return Math.max(1f, usableWidth() - peekPx - gapPx);
+      int w = getWidth();
+      if (w <= 0) return fixedActiveW;
+      int avail = Math.max(1, w - horizPad * 2);
+      return entries.length <= 1 ? avail : Math.max(1f, avail - peekPx - gapPx);
     }
 
     @Override
@@ -419,18 +472,20 @@ public final class FluxCards {
       int w = MeasureSpec.getSize(widthMeasureSpec);
       setMeasuredDimension(w, cardH);
       int avail = Math.max(1, w - horizPad * 2);
-      float activeW = entries.length <= 1 ? avail : Math.max(1f, avail - peekPx - gapPx);
+      int cardW = entries.length <= 1 ? avail : Math.max(1, avail - peekPx - gapPx);
+      int cwSpec = MeasureSpec.makeMeasureSpec(cardW, MeasureSpec.EXACTLY);
+      int chSpec = MeasureSpec.makeMeasureSpec(cardH, MeasureSpec.EXACTLY);
       for (int i = 0; i < entries.length; i++) {
-        float cw = cardWidthFor(i, activeW, avail);
-        int cwInt = Math.max(0, Math.round(cw));
-        entries[i].card.measure(
-            MeasureSpec.makeMeasureSpec(cwInt, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(cardH, MeasureSpec.EXACTLY));
+        entries[i].card.measure(cwSpec, chSpec);
       }
     }
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+      for (int i = 0; i < entries.length; i++) {
+        int mw = entries[i].card.getMeasuredWidth();
+        entries[i].card.layout(0, 0, mw, cardH);
+      }
       applyPositions();
     }
 
@@ -458,34 +513,31 @@ public final class FluxCards {
         CardEntry e = entries[i];
         float dist = i - position;
         float cw = cardWidthFor(i, activeW, totalW);
-        int cwInt = Math.round(cw);
-        if (cwInt <= 2) {
-          e.card.setVisibility(View.INVISIBLE);
+        if (cw <= 2f) {
+          if (e.card.getVisibility() != View.INVISIBLE) {
+            e.card.setVisibility(View.INVISIBLE);
+          }
           continue;
         }
-        e.card.setVisibility(View.VISIBLE);
-
-        // Re-measure only if card width changed so text/images crop cleanly without stretching or zoom
-        if (e.card.getMeasuredWidth() != cwInt || e.card.getMeasuredHeight() != cardH) {
-          e.card.measure(
-              MeasureSpec.makeMeasureSpec(cwInt, MeasureSpec.EXACTLY),
-              MeasureSpec.makeMeasureSpec(cardH, MeasureSpec.EXACTLY));
+        if (e.card.getVisibility() != View.VISIBLE) {
+          e.card.setVisibility(View.VISIBLE);
         }
-        int xInt = Math.round(x);
-        e.card.layout(xInt, 0, xInt + cwInt, cardH);
 
-        // Smooth corner transition between active card (30 dp) and vertical peek pill (28 dp)
+        // Pure GPU translation + Canvas rounded clip — zero layout thrash
+        e.card.setTranslationX(x);
         float peekFrac = clamp01(Math.abs(dist));
-        e.bg.setCornerRadius(cornerActive + (cornerPeek - cornerActive) * peekFrac);
+        float r = cornerActive + (cornerPeek - cornerActive) * peekFrac;
+        e.card.setClip(cw, r);
 
-        // Smoothly fade overlays & scrims as the card narrows into a vertical peek pill
+        // Keep the photo smoothly centered inside the visible vertical pill
+        e.cover.setTranslationX(-(activeW - cw) * 0.5f);
+
+        // Smooth overlay fade when peeking
         float alpha = clamp01(1f - Math.abs(dist) * 1.45f);
         e.overlay.setAlpha(alpha);
         e.topScrim.setAlpha(alpha);
         e.botScrim.setAlpha(alpha);
-        boolean interactive = alpha > 0.35f;
-        e.optBtn.setEnabled(interactive);
-        e.callBtn.setEnabled(interactive);
+        e.callBtn.setEnabled(alpha > 0.35f);
 
         float weightFrac =
             entries.length == 1
@@ -495,8 +547,7 @@ public final class FluxCards {
                     : (dist > 0f && dist <= 1f ? 1f : (dist > 1f && dist <= 2f ? clamp01(2f - dist) : 0f)));
         float gapAfter = 0f;
         if (i < entries.length - 1 && weightFrac > 0.05f) {
-          gapAfter =
-              gapPx * ((dist >= -1f && dist <= 1f) ? 1f : clamp01(2f - dist));
+          gapAfter = gapPx * ((dist >= -1f && dist <= 1f) ? 1f : clamp01(2f - dist));
         }
         x += cw + gapAfter;
       }
@@ -514,7 +565,7 @@ public final class FluxCards {
       }
       float start = position;
       float delta = Math.abs(clamped - start);
-      long dur = Math.max(200L, Math.min(340L, Math.round(240f + delta * 100f)));
+      long dur = Math.max(200L, Math.min(340L, Math.round(230f + delta * 100f)));
       animator = ValueAnimator.ofFloat(start, clamped);
       animator.setDuration(dur);
       animator.setInterpolator(SMOOTH_DECEL);
@@ -546,7 +597,7 @@ public final class FluxCards {
       } else if (action == MotionEvent.ACTION_MOVE) {
         float dx = ev.getX() - downX;
         float dy = ev.getY() - downY;
-        if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy) * 1.15f) {
+        if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)) {
           dragging = true;
           dragStartPos = position;
           downX = ev.getX();
@@ -584,11 +635,10 @@ public final class FluxCards {
         float dx = ev.getX() - downX;
         float raw = dragStartPos - dx / activeW;
         float maxIdx = entries.length - 1;
-        // Subtle clamp at edges — no rubber-band bounce
         if (raw < 0f) {
-          position = Math.max(-0.06f, raw * 0.15f);
+          position = Math.max(-0.05f, raw * 0.14f);
         } else if (raw > maxIdx) {
-          position = Math.min(maxIdx + 0.06f, maxIdx + (raw - maxIdx) * 0.15f);
+          position = Math.min(maxIdx + 0.05f, maxIdx + (raw - maxIdx) * 0.14f);
         } else {
           position = raw;
         }
@@ -602,9 +652,9 @@ public final class FluxCards {
 
         float moved = position - dragStartPos;
         int target = currentIndex;
-        if (vx < -450f || moved > 0.18f) {
+        if (vx < -400f || moved > 0.16f) {
           target = Math.min(entries.length - 1, currentIndex + 1);
-        } else if (vx > 450f || moved < -0.18f) {
+        } else if (vx > 400f || moved < -0.16f) {
           target = Math.max(0, currentIndex - 1);
         } else {
           target = Math.max(0, Math.min(entries.length - 1, Math.round(position)));
@@ -621,19 +671,23 @@ public final class FluxCards {
   }
 
   /**
-   * Expressive MD3E scalloped cookie/squircle button tinted from the contact photo,
-   * with a crisp vector-drawn Material 3 phone handset centered inside.
+   * Expressive MD3E call button with a DIFFERENT silhouette per person,
+   * tinted from the contact photo, with a crisp Material 3 vector phone handset centered inside.
    */
   private static final class Md3eCallButton extends View {
+    static final int SHAPE_COUNT = 7;
+
     private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path shapePath = new Path();
     private final Path phonePath = new Path();
+    private final int shapeKind;
     private int tintColor;
 
-    Md3eCallButton(Context ctx, int initialTint) {
+    Md3eCallButton(Context ctx, int initialTint, int shapeKind) {
       super(ctx);
       this.tintColor = initialTint;
+      this.shapeKind = shapeKind % SHAPE_COUNT;
       bgPaint.setStyle(Paint.Style.FILL);
       iconPaint.setStyle(Paint.Style.FILL);
       applyColor();
@@ -655,23 +709,71 @@ public final class FluxCards {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
       super.onSizeChanged(w, h, oldw, oldh);
-      buildScallopedSquircle(w, h);
+      buildShape(w, h);
       buildPhonePath(w, h);
     }
 
-    private void buildScallopedSquircle(int w, int h) {
+    private void buildShape(int w, int h) {
       shapePath.reset();
       float cx = w * 0.5f;
       float cy = h * 0.5f;
-      float baseR = Math.min(w, h) * 0.455f;
+      float r = Math.min(w, h) * 0.45f;
+
+      switch (shapeKind) {
+        case 0: // 8-lobe scalloped cookie
+          buildScallop(cx, cy, r, 8, 0.065);
+          break;
+        case 1: // 4-leaf clover / Cookie 4
+          buildScallop(cx, cy, r * 0.99f, 4, 0.115);
+          break;
+        case 2: // Soft Squircle (superellipse)
+          buildSuperellipse(cx, cy, r * 0.98f, 3.6, 0.0);
+          break;
+        case 3: // 6-lobe scallop / Cookie 6
+          buildScallop(cx, cy, r, 6, 0.085);
+          break;
+        case 4: // 12-lobe expressive sunburst
+          buildScallop(cx, cy, r * 1.01f, 12, 0.055);
+          break;
+        case 5: // Rotated Gem / soft diamond
+          buildSuperellipse(cx, cy, r * 0.98f, 3.2, Math.PI / 4.0);
+          break;
+        case 6: // 5-lobe blossom
+        default:
+          buildScallop(cx, cy, r, 5, 0.095);
+          break;
+      }
+    }
+
+    private void buildScallop(float cx, float cy, float baseR, int lobes, double amp) {
       int steps = 96;
-      int lobes = 8; // 8-lobe MD3E expressive cookie silhouette
-      float amp = 0.055f;
       for (int i = 0; i <= steps; i++) {
         double angle = (i * 2.0 * Math.PI) / steps;
-        double r = baseR * (1.0 + amp * Math.cos(lobes * angle));
-        float px = cx + (float) (r * Math.cos(angle));
-        float py = cy + (float) (r * Math.sin(angle));
+        double rad = baseR * (1.0 + amp * Math.cos(lobes * angle));
+        float px = cx + (float) (rad * Math.cos(angle));
+        float py = cy + (float) (rad * Math.sin(angle));
+        if (i == 0) {
+          shapePath.moveTo(px, py);
+        } else {
+          shapePath.lineTo(px, py);
+        }
+      }
+      shapePath.close();
+    }
+
+    private void buildSuperellipse(float cx, float cy, float baseR, double n, double rot) {
+      int steps = 96;
+      double inv = 2.0 / n;
+      double cosR = Math.cos(rot);
+      double sinR = Math.sin(rot);
+      for (int i = 0; i <= steps; i++) {
+        double t = (i * 2.0 * Math.PI) / steps;
+        double ct = Math.cos(t);
+        double st = Math.sin(t);
+        double x = Math.signum(ct) * Math.pow(Math.abs(ct), inv) * baseR;
+        double y = Math.signum(st) * Math.pow(Math.abs(st), inv) * baseR;
+        float px = cx + (float) (x * cosR - y * sinR);
+        float py = cy + (float) (x * sinR + y * cosR);
         if (i == 0) {
           shapePath.moveTo(px, py);
         } else {
@@ -683,7 +785,6 @@ public final class FluxCards {
 
     private void buildPhonePath(int w, int h) {
       phonePath.reset();
-      // Standard Material 3 filled rounded phone handset (24x24 viewBox)
       phonePath.moveTo(19.23f, 15.26f);
       phonePath.lineTo(16.69f, 14.97f);
       phonePath.cubicTo(16.08f, 14.90f, 15.48f, 15.11f, 15.05f, 15.54f);
@@ -701,7 +802,7 @@ public final class FluxCards {
       phonePath.cubicTo(21.00f, 16.23f, 20.24f, 15.38f, 19.23f, 15.26f);
       phonePath.close();
 
-      float targetSize = Math.min(w, h) * 0.43f;
+      float targetSize = Math.min(w, h) * 0.42f;
       float scale = targetSize / 24f;
       Matrix m = new Matrix();
       m.postScale(scale, scale);
@@ -718,7 +819,7 @@ public final class FluxCards {
 
   /**
    * Builds connected MD3E segmented tabs for the stats strip (Calls | Missed | Talk time).
-   * Tapping any segment opens the dedicated Statistics view immediately.
+   * Opens full Statistics immediately with ZERO layout flicker.
    */
   public static View buildStatsTabs(
       Activity activity,
@@ -751,20 +852,15 @@ public final class FluxCards {
     };
     String[] labels = {"Calls", "Missed", "Talk time"};
 
-    final LinearLayout[] segs = new LinearLayout[3];
-    final TextView[] valViews = new TextView[3];
-    final TextView[] lblViews = new TextView[3];
-
     float outerR = dp(activity, 24);
     float innerR = dp(activity, 8);
 
     for (int i = 0; i < 3; i++) {
-      final int idx = i;
+      boolean active = i == selectedStatsTab;
       LinearLayout seg = new LinearLayout(activity);
       seg.setOrientation(LinearLayout.VERTICAL);
       seg.setGravity(Gravity.CENTER);
-      LinearLayout.LayoutParams sp =
-          new LinearLayout.LayoutParams(0, dp(activity, 52), idx == selectedStatsTab ? 1.18f : 1f);
+      LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, dp(activity, 52), 1f);
       if (i > 0) sp.leftMargin = dp(activity, 3);
       seg.setLayoutParams(sp);
 
@@ -776,12 +872,14 @@ public final class FluxCards {
             i == 2 ? outerR : innerR, i == 2 ? outerR : innerR,
             i == 0 ? outerR : innerR, i == 0 ? outerR : innerR
           });
+      sbg.setColor(active ? accentColor : softColor);
       seg.setBackground(sbg);
 
       TextView tvVal = new TextView(activity);
       tvVal.setText(values[i]);
       tvVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
       tvVal.setTypeface(boldFont != null ? boldFont : Typeface.DEFAULT_BOLD);
+      tvVal.setTextColor(active ? onAccentColor : fgColor);
       tvVal.setSingleLine(true);
       tvVal.setGravity(Gravity.CENTER);
       seg.addView(tvVal);
@@ -790,52 +888,26 @@ public final class FluxCards {
       tvLbl.setText(labels[i]);
       tvLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
       tvLbl.setTypeface(regularFont != null ? regularFont : Typeface.DEFAULT);
+      tvLbl.setTextColor(active ? (onAccentColor & 0x00FFFFFF) | 0xCC000000 : dimColor);
       tvLbl.setSingleLine(true);
       tvLbl.setGravity(Gravity.CENTER);
       seg.addView(tvLbl);
 
+      // No weight mutation / re-paint on click -> ZERO flicker when opening Statistics
       seg.setOnClickListener(
           v -> {
             v.performHapticFeedback(3);
-            selectedStatsTab = idx;
-            paintStatsTabs(
-                segs, valViews, lblViews, softColor, fgColor, dimColor, accentColor, onAccentColor);
             if (onOpenFullStats != null) onOpenFullStats.run();
           });
 
-      segs[i] = seg;
-      valViews[i] = tvVal;
-      lblViews[i] = tvLbl;
       outer.addView(seg);
     }
 
-    paintStatsTabs(segs, valViews, lblViews, softColor, fgColor, dimColor, accentColor, onAccentColor);
     return outer;
   }
 
-  private static void paintStatsTabs(
-      LinearLayout[] segs,
-      TextView[] vals,
-      TextView[] lbls,
-      int softColor,
-      int fgColor,
-      int dimColor,
-      int accentColor,
-      int onAccentColor) {
-    for (int i = 0; i < segs.length; i++) {
-      boolean active = i == selectedStatsTab;
-      ((GradientDrawable) segs[i].getBackground()).setColor(active ? accentColor : softColor);
-      vals[i].setTextColor(active ? onAccentColor : fgColor);
-      lbls[i].setTextColor(active ? (onAccentColor & 0x00FFFFFF) | 0xCC000000 : dimColor);
-      LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) segs[i].getLayoutParams();
-      lp.weight = active ? 1.18f : 1f;
-      segs[i].setLayoutParams(lp);
-    }
-  }
-
   /**
-   * Styles the search bar's left search icon with the Flux Notes pill background
-   * (22 dp outer corners, 12 dp inner corners, dynamic accent fill).
+   * Styles the search bar's left search icon with the Flux Notes pill background.
    */
   public static void styleSearchLeftIcon(
       Context ctx, TextView iconBtn, int accentColor, int onAccentColor) {
@@ -928,7 +1000,6 @@ public final class FluxCards {
   }
 
   private static Bitmap decodeHighRes(Context ctx, String uriStr, int maxSize) {
-    // Prefer full-res display_photo when URI references a ContactsContract contact photo
     Bitmap best = null;
     try {
       Uri parsed = Uri.parse(uriStr);

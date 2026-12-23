@@ -1,3 +1,17 @@
+# Flux Phone 2.15 → 2.16
+
+versionCode 26 → 27, versionName 2.15 → 2.16.
+
+## Hero cards polish & navigation fixes
+- **Matched Flux Gallery hero card proportions (`FluxCards.buildFavoritesCarousel`)**: Cards now scale dynamically to `activeW × 0.84` (`252–290 dp` height, `32 dp` active corners / `30 dp` peek pill corners, `60 dp` peek width) to match Flux Gallery's tall near-square hero cards.
+- **Zero-jank smooth sneak-peek swiping (`RoundedClipCard`, `PeekCarousel`, `DotsIndicator`)**: Eliminated all `measure()`, `layout()`, and `setLayoutParams()` calls during swipe/settle animations. Cards now stay at fixed layout bounds and morph via pure GPU `translationX`, `Canvas.clipPath`, photo center-parallax, and a single custom Canvas-drawn dot indicator.
+- **Unique MD3E call button shape per person (`Md3eCallButton`)**: Each card now rotates through 7 distinct expressive Material 3 shapes (`8-lobe cookie`, `4-leaf clover`, `squircle`, `6-lobe scallop`, `12-lobe sunburst`, `rotated gem`, `5-lobe blossom`), each tinted from the person's cover photo.
+- **Removed top-right options button; long-press card for menu**: Removed `⋯` from every card for a cleaner hero photo. Tapping and holding any card now triggers haptic feedback and opens the exact same contact menu.
+- **Eliminated stats tabs flicker (`FluxCards.buildStatsTabs`)**: Removed layout weight/color mutation on click so tapping `Calls`, `Missed`, or `Talk time` opens Statistics cleanly with zero flicker.
+- **Back gesture returns to Home tab (`Main.onBackPressed`)**: Swiping back from Recordings, Contacts, or Menu now returns smoothly to the Recents/Home tab instead of exiting the app.
+
+---
+
 # Flux Phone 2.14 → 2.15
 
 versionCode 25 → 26, versionName 2.14 → 2.15.

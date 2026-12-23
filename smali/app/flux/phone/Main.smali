@@ -24505,7 +24505,7 @@
 .end method
 
 .method public onBackPressed()V
-    .locals 1
+    .locals 2
 
     .line 439
     iget-boolean v0, p0, Lapp/flux/phone/Main;->searching:Z
@@ -24520,6 +24520,40 @@
 
     .line 440
     :cond_0
+    iget v0, p0, Lapp/flux/phone/Main;->tab:I
+
+    if-eqz v0, :cond_1
+
+    const/4 v0, 0x0
+
+    iput v0, p0, Lapp/flux/phone/Main;->tab:I
+
+    const/4 v1, 0x0
+
+    iput-object v1, p0, Lapp/flux/phone/Main;->expanded:Lapp/flux/phone/Main$P;
+
+    invoke-virtual {p0, v0}, Lapp/flux/phone/Main;->collapseHeader(Z)V
+
+    invoke-virtual {p0}, Lapp/flux/phone/Main;->hide()V
+
+    invoke-virtual {p0, v0}, Lapp/flux/phone/Main;->navbar(I)V
+
+    invoke-virtual {p0}, Lapp/flux/phone/Main;->refresh()V
+
+    invoke-virtual {p0}, Lapp/flux/phone/Main;->fadeList()V
+
+    iget-object v1, p0, Lapp/flux/phone/Main;->list:Landroid/widget/ListView;
+
+    if-eqz v1, :cond_ret
+
+    invoke-virtual {v1, v0}, Landroid/widget/ListView;->setSelection(I)V
+
+    :cond_ret
+    invoke-virtual {p0, v0}, Lapp/flux/phone/Main;->shrink(Z)V
+
+    goto :goto_0
+
+    :cond_1
     invoke-super {p0}, Lapp/flux/phone/Base;->onBackPressed()V
 
     .line 441
