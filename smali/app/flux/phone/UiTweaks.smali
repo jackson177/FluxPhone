@@ -51,7 +51,7 @@
 .end method
 
 .method static addRecordingsIcon(Lapp/flux/phone/Main;Landroid/widget/FrameLayout;ZI)V
-    .locals 3
+    .locals 4
 
     new-instance v0, Landroid/widget/ImageView;
 
@@ -87,9 +87,9 @@
 
     new-instance v2, Landroid/widget/FrameLayout$LayoutParams;
 
-    const/16 p0, 0x11
+    const/16 v3, 0x11
 
-    invoke-direct {v2, v1, v1, p0}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
+    invoke-direct {v2, v1, v1, v3}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
 
     invoke-virtual {p1, v0, v2}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
@@ -107,7 +107,7 @@
 
     invoke-virtual {v0, v1}, Landroid/graphics/drawable/GradientDrawable;->setShape(I)V
 
-    iget v1, p0, Lapp/flux/phone/Base;->SOFT:I
+    const/4 v1, 0x0
 
     invoke-virtual {v0, v1}, Landroid/graphics/drawable/GradientDrawable;->setColor(I)V
 
@@ -135,18 +135,127 @@
     :cond_1
     if-lez v1, :cond_2
 
-    int-to-float v1, v1
+    int-to-float v2, v1
 
-    invoke-virtual {p0, v1}, Lapp/flux/phone/Base;->d(F)I
+    invoke-virtual {p0, v2}, Lapp/flux/phone/Base;->d(F)I
+
+    move-result v2
+
+    iget v3, p0, Lapp/flux/phone/Base;->accent:I
+
+    invoke-virtual {v0, v2, v3}, Landroid/graphics/drawable/GradientDrawable;->setStroke(II)V
+
+    const/high16 v3, 0x40400000    # 3.0f
+
+    invoke-virtual {p0, v3}, Lapp/flux/phone/Base;->d(F)I
+
+    move-result v3
+
+    add-int/2addr v2, v3
+
+    invoke-virtual {p1, v2, v2, v2, v2}, Landroid/widget/FrameLayout;->setPadding(IIII)V
+
+    goto :goto_0
+
+    :cond_2
+    const/4 v2, 0x0
+
+    invoke-virtual {p1, v2, v2, v2, v2}, Landroid/widget/FrameLayout;->setPadding(IIII)V
+
+    :goto_0
+    invoke-virtual {p1, v0}, Landroid/widget/FrameLayout;->setBackground(Landroid/graphics/drawable/Drawable;)V
+
+    return-void
+.end method
+
+.method static mountSquishPad(Lapp/flux/phone/Base;Landroid/widget/LinearLayout;Ljava/util/function/Consumer;)V
+    .locals 5
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(",
+            "Lapp/flux/phone/Base;",
+            "Landroid/widget/LinearLayout;",
+            "Ljava/util/function/Consumer<",
+            "Ljava/lang/String;",
+            ">;)V"
+        }
+    .end annotation
+
+    invoke-virtual {p1}, Landroid/widget/LinearLayout;->removeAllViews()V
+
+    iget-object v0, p0, Lapp/flux/phone/Base;->prefs:Landroid/content/SharedPreferences;
+
+    invoke-virtual {p0}, Lapp/flux/phone/Base;->getResources()Landroid/content/res/Resources;
+
+    move-result-object v1
+
+    invoke-virtual {v1}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+
+    move-result-object v1
+
+    iget v1, v1, Landroid/content/res/Configuration;->screenHeightDp:I
+
+    invoke-static {v1}, Lapp/flux/phone/Travel;->keyHeight(I)I
 
     move-result v1
 
-    iget v2, p0, Lapp/flux/phone/Base;->accent:I
+    const-string v2, "keySize"
 
-    invoke-virtual {v0, v1, v2}, Landroid/graphics/drawable/GradientDrawable;->setStroke(II)V
+    invoke-interface {v0, v2, v1}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
 
-    :cond_2
-    invoke-virtual {p1, v0}, Landroid/widget/FrameLayout;->setBackground(Landroid/graphics/drawable/Drawable;)V
+    move-result v0
+
+    iget-object v1, p0, Lapp/flux/phone/Base;->prefs:Landroid/content/SharedPreferences;
+
+    const-string v2, "keyGap"
+
+    const/4 v3, 0x5
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v1
+
+    iget-object v2, p0, Lapp/flux/phone/Base;->prefs:Landroid/content/SharedPreferences;
+
+    const-string v3, "keyStyle"
+
+    const/4 v4, 0x0
+
+    invoke-interface {v2, v3, v4}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v2
+
+    int-to-float v3, v1
+
+    invoke-virtual {p0, v3}, Lapp/flux/phone/Base;->d(F)I
+
+    move-result v3
+
+    int-to-float v3, v3
+
+    new-instance v4, Lapp/flux/phone/SquishPad;
+
+    invoke-direct {v4, p0, p2, v3, v2}, Lapp/flux/phone/SquishPad;-><init>(Lapp/flux/phone/Base;Ljava/util/function/Consumer;FI)V
+
+    mul-int/lit8 v0, v0, 0x4
+
+    mul-int/lit8 v1, v1, 0x3
+
+    add-int/2addr v0, v1
+
+    int-to-float v0, v0
+
+    invoke-virtual {p0, v0}, Lapp/flux/phone/Base;->d(F)I
+
+    move-result p0
+
+    new-instance p2, Landroid/widget/LinearLayout$LayoutParams;
+
+    const/4 v0, -0x1
+
+    invoke-direct {p2, v0, p0}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    invoke-virtual {p1, v4, p2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
     return-void
 .end method

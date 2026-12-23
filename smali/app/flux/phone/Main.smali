@@ -26296,8 +26296,17 @@
 
     .line 71
     :cond_0
-    new-instance p4, Landroid/widget/FrameLayout$LayoutParams;
+    iget-object p4, p0, Lapp/flux/phone/Main;->me:Landroid/widget/FrameLayout;
 
+    if-ne p1, p4, :cond_sz_other
+
+    const/4 v1, -0x1
+
+    const/4 p2, -0x1
+
+    goto :goto_sz_done
+
+    :cond_sz_other
     int-to-float p2, p2
 
     invoke-virtual {p0, p2}, Lapp/flux/phone/Main;->d(F)I
@@ -26307,6 +26316,9 @@
     invoke-virtual {p0, p2}, Lapp/flux/phone/Main;->d(F)I
 
     move-result p2
+
+    :goto_sz_done
+    new-instance p4, Landroid/widget/FrameLayout$LayoutParams;
 
     const/16 v2, 0x11
 

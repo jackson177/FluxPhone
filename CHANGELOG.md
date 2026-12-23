@@ -1,3 +1,13 @@
+# Flux Phone 2.9 → 2.10
+
+versionCode 20 → 21, versionName 2.9 → 2.10.
+
+## UI improvements
+- **Flux Gallery-style dynamic profile ring (`UiTweaks.applyProfileRing`, `Main.paintMe`)**: Transparent outer oval ring in dynamic `accent` color (default `2 dp`, adjustable `0–6 dp`) with a crisp `3 dp` gap between the ring and the circular profile photo inside.
+- **Flux Calculator squiggly keypad animation (`SquishPad`, `Base.showPad`, `UiTweaks.mountSquishPad`)**: Ported the elastic press and swipe animation from Flux Calculator — keys expand/compress neighboring rows and columns with `OvershootInterpolator(1.25f)` (340 ms), morph smoothly toward pill corners, show a dynamic accent radial border glow following your finger (fading over 210 ms), and support sliding across keys with haptic feedback.
+
+---
+
 # Flux Phone 2.8 → 2.9
 
 versionCode 19 → 20, versionName 2.8 → 2.9.

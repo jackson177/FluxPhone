@@ -4952,6 +4952,23 @@
 .end method
 
 .method showPad(Landroid/widget/LinearLayout;Ljava/util/function/Consumer;)V
+    .locals 0
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(",
+            "Landroid/widget/LinearLayout;",
+            "Ljava/util/function/Consumer<",
+            "Ljava/lang/String;",
+            ">;)V"
+        }
+    .end annotation
+
+    invoke-static {p0, p1, p2}, Lapp/flux/phone/UiTweaks;->mountSquishPad(Lapp/flux/phone/Base;Landroid/widget/LinearLayout;Ljava/util/function/Consumer;)V
+
+    return-void
+.end method
+
+.method showPadLegacy(Landroid/widget/LinearLayout;Ljava/util/function/Consumer;)V
     .locals 32
     .annotation system Ldalvik/annotation/Signature;
         value = {
