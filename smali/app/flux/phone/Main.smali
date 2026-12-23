@@ -2244,7 +2244,9 @@
 
     invoke-virtual {v0, v3, v1, v2}, Lapp/flux/phone/Main$Sheet;->toggle(Ljava/lang/String;Ljava/lang/String;I)V
 
-    invoke-static {p0, v0}, Lapp/flux/phone/UiTweaks;->addAppearanceOptions(Lapp/flux/phone/Main;Lapp/flux/phone/Main$Sheet;)V
+    move-object/from16 v1, p0
+
+    invoke-static {v1, v0}, Lapp/flux/phone/UiTweaks;->addAppearanceOptions(Lapp/flux/phone/Main;Lapp/flux/phone/Main$Sheet;)V
 
     .line 1572
     invoke-virtual {v0}, Lapp/flux/phone/Main$Sheet;->show()V
