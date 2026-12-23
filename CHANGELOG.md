@@ -1,3 +1,14 @@
+# Flux Phone 2.21 → 2.22
+
+versionCode 32 → 33, versionName 2.21 → 2.22.
+
+## Performance
+- **Instant IME typing & deleting in Search (`Main.smali`)**:
+  - Configured the search `EditText` with `TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_FILTER | TYPE_TEXT_FLAG_NO_SUGGESTIONS` (`0x800b1`) to eliminate keyboard spellcheck, composing spans, and prediction lag on every keystroke and backspace.
+  - Skips `top.removeAllViews()` in `Main.refresh()` when the header container is already empty to avoid redundant view-tree invalidations while typing.
+
+---
+
 # Flux Phone 2.20 → 2.21
 
 versionCode 31 → 32, versionName 2.20 → 2.21.

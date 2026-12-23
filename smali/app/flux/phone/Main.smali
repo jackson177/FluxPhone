@@ -24872,6 +24872,10 @@
 
     invoke-virtual {v0}, Landroid/widget/EditText;->setSingleLine()V
 
+    const v9, 0x800b1
+
+    invoke-virtual {v0, v9}, Landroid/widget/EditText;->setInputType(I)V
+
     .line 493
     iget-object v0, p0, Lapp/flux/phone/Main;->query:Landroid/widget/EditText;
 
@@ -28730,7 +28734,15 @@
     .line 2002
     iget-object v3, v0, Lapp/flux/phone/Main;->top:Landroid/widget/LinearLayout;
 
+    invoke-virtual {v3}, Landroid/widget/LinearLayout;->getChildCount()I
+
+    move-result v4
+
+    if-lez v4, :cond_top_empty
+
     invoke-virtual {v3}, Landroid/widget/LinearLayout;->removeAllViews()V
+
+    :cond_top_empty
 
     .line 2003
     iget-object v3, v0, Lapp/flux/phone/Main;->root:Landroid/widget/LinearLayout;
