@@ -33821,7 +33821,7 @@
 
     iget-object v2, p0, Lapp/flux/phone/Main;->history:Ljava/util/List;
 
-    invoke-virtual {p0, v1, v2}, Lapp/flux/phone/Main;->statsCard(Landroid/widget/LinearLayout;Ljava/util/List;)V
+    invoke-virtual {p0, v1, v2}, Lapp/flux/phone/Main;->statsCardLegacy(Landroid/widget/LinearLayout;Ljava/util/List;)V
 
     .line 4338
     new-instance v1, Ljava/lang/StringBuilder;

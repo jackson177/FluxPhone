@@ -109,13 +109,14 @@ public final class FluxCards {
     }
 
     int screenW = activity.getResources().getDisplayMetrics().widthPixels;
-    int horizPad = dp(activity, 14);
+    // Parent LinearLayout (Main.top) already has horizontal padding matching the search bar.
+    int horizPad = 0;
+    int approxContainerW = Math.max(dp(activity, 240), screenW - dp(activity, 28));
     int gapPx = count > 1 ? dp(activity, 10) : 0;
-    int peekPx = count > 1 ? dp(activity, 60) : 0;
-    int availW = Math.max(dp(activity, 200), screenW - horizPad * 2);
-    int activeW = count > 1 ? Math.max(dp(activity, 200), availW - gapPx - peekPx) : availW;
-    // Match Flux Gallery's tall near-square hero card ratio (~0.84 * activeWidth)
-    int cardH = Math.max(dp(activity, 252), Math.min(dp(activity, 290), Math.round(activeW * 0.84f)));
+    int peekPx = count > 1 ? dp(activity, 58) : 0;
+    int activeW = count > 1 ? Math.max(dp(activity, 200), approxContainerW - gapPx - peekPx) : approxContainerW;
+    // ~20% shorter than 0.84x: balanced wide hero card ratio matching the search bar width
+    int cardH = Math.max(dp(activity, 200), Math.min(dp(activity, 230), Math.round(activeW * 0.67f)));
 
     final int[] paletteFallback = {
       0xFF2B4C3B, 0xFF3E355C, 0xFF4A3429, 0xFF264054, 0xFF4A2B3D, 0xFF2F4547
@@ -492,12 +493,15 @@ public final class FluxCards {
     private float cardWidthFor(int i, float activeW, float totalW) {
       if (entries.length == 1) return totalW;
       float dist = i - position;
-      if (dist <= 0f) {
-        return activeW * clamp01(1f + dist);
+      if (dist <= -1f) {
+        return 0f;
+      } else if (dist <= 0f) {
+        return activeW * (1f + dist);
       } else if (dist <= 1f) {
         return activeW * (1f - dist) + peekPx * dist;
       } else if (dist <= 2f) {
-        return peekPx * (2f - dist);
+        // Keep incoming 3rd pill at full peekPx so it glides in smoothly without squishing or jumping
+        return peekPx;
       }
       return 0f;
     }
@@ -507,15 +511,23 @@ public final class FluxCards {
       if (w <= 0) return;
       float totalW = Math.max(1f, w - horizPad * 2);
       float activeW = entries.length <= 1 ? totalW : Math.max(1f, totalW - peekPx - gapPx);
+      float rightEdge = horizPad + totalW;
       float x = horizPad;
 
       for (int i = 0; i < entries.length; i++) {
         CardEntry e = entries[i];
         float dist = i - position;
         float cw = cardWidthFor(i, activeW, totalW);
-        if (cw <= 2f) {
+
+        // Hide cards completely outside visible bounds (left or right of rightEdge)
+        if (cw <= 1f || x >= rightEdge) {
           if (e.card.getVisibility() != View.INVISIBLE) {
             e.card.setVisibility(View.INVISIBLE);
+          }
+          if (dist >= -1f && dist < 0f) {
+            x += cw + gapPx * (1f + dist);
+          } else if (dist >= 0f && dist <= 1f) {
+            x += cw + gapPx;
           }
           continue;
         }
@@ -539,15 +551,14 @@ public final class FluxCards {
         e.botScrim.setAlpha(alpha);
         e.callBtn.setEnabled(alpha > 0.35f);
 
-        float weightFrac =
-            entries.length == 1
-                ? 1f
-                : (dist >= -1f && dist <= 0f
-                    ? clamp01(1f + dist)
-                    : (dist > 0f && dist <= 1f ? 1f : (dist > 1f && dist <= 2f ? clamp01(2f - dist) : 0f)));
+        // Smooth continuous gap with NO threshold cliff (fixes the 3rd-card jump!)
         float gapAfter = 0f;
-        if (i < entries.length - 1 && weightFrac > 0.05f) {
-          gapAfter = gapPx * ((dist >= -1f && dist <= 1f) ? 1f : clamp01(2f - dist));
+        if (i < entries.length - 1) {
+          if (dist >= -1f && dist < 0f) {
+            gapAfter = gapPx * (1f + dist);
+          } else if (dist >= 0f && dist <= 1f) {
+            gapAfter = gapPx;
+          }
         }
         x += cw + gapAfter;
       }

@@ -1,3 +1,15 @@
+# Flux Phone 2.16 → 2.17
+
+versionCode 27 → 28, versionName 2.16 → 2.17.
+
+## Hero carousel & Call Statistics fixes
+- **Aligned card width with search bar (`FluxCards.buildFavoritesCarousel`)**: Removed duplicate `14 dp` inner padding so the hero carousel aligns edge-to-edge with the search bar above and stats strip below.
+- **20% shorter hero card height (`FluxCards.buildFavoritesCarousel`)**: Adjusted height ratio from `0.84×` to `0.67×` of active width (`200–230 dp`).
+- **Fixed 3rd-card vertical pill jump (`PeekCarousel.applyPositions`)**: Removed the `weightFrac > 0.05f` gap cliff that caused the gap to snap from `10 dp` to `0 dp` at the end of a swipe. The exiting card's gap now shrinks linearly with `1 + dist`, and the incoming 3rd vertical pill keeps a constant `peekPx` width as it glides smoothly in from the right edge.
+- **Fixed stacked Call Statistics sheets (`Main.stats`)**: Used `statsCardLegacy` inside the Call Statistics sheet so tapping `Calls`, `Missed`, or `Talk time` inside it no longer stacks duplicate sheets; swiping back always returns directly to Home.
+
+---
+
 # Flux Phone 2.15 → 2.16
 
 versionCode 26 → 27, versionName 2.15 → 2.16.
