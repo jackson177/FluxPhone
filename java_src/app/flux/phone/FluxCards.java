@@ -1,27 +1,36 @@
 package app.flux.phone;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.content.ContentUris;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.ContactsContract;
 import android.text.TextUtils;
 import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
-import android.view.animation.OvershootInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -32,25 +41,28 @@ import java.util.concurrent.Executors;
 
 /**
  * Pure Android-SDK UI builder for Flux Phone's MD3E upgrade:
- *  1. Favorite people hero carousel (Flux Notes / Flux Gallery / Flux Play card style):
- *     - Top-left bold name
- *     - Top-right frosted options button (...)
- *     - Full-bleed cover photo with subtle gradient scrim (or tonal fallback)
- *     - Bottom-right call button dynamically tinted from the person's cover photo
- *     - Animated dot/pill indicator underneath
- *  2. Connected MD3E segmented tabs for the stats strip (Calls | Missed | Talk time).
+ *  1. Favorite people hero carousel (matching Flux Gallery / Flux Notes):
+ *     - Tall hero cards (196 dp) with 30 dp corner radius
+ *     - Next card peeks as a clean vertical rounded pill on the right
+ *     - Smooth, non-bouncing width-morph sliding (zero overshoot, zero zoom)
+ *     - High-resolution cover photos (tries display_photo first, up to 1080 px)
+ *     - Expressive MD3E scalloped call button tinted from the cover photo with crisp vector phone icon
+ *  2. Connected MD3E segmented tabs for the stats strip (Calls | Missed | Talk time):
+ *     - Tapping any segment opens the full Statistics view immediately
+ *  3. Flux Notes-style search bar helpers.
  */
 public final class FluxCards {
   private static final ExecutorService IO = Executors.newFixedThreadPool(2);
   private static final Handler MAIN = new Handler(Looper.getMainLooper());
   private static final LruCache<String, Bitmap> PHOTO_CACHE =
-      new LruCache<String, Bitmap>(8 * 1024) {
+      new LruCache<String, Bitmap>(24 * 1024) {
         @Override
         protected int sizeOf(String key, Bitmap value) {
           return value.getByteCount() / 1024;
         }
       };
   private static final LruCache<String, Integer> TINT_CACHE = new LruCache<>(64);
+  private static final PathInterpolator SMOOTH_DECEL = new PathInterpolator(0.2f, 0f, 0f, 1f);
   private static int selectedStatsTab = 0;
 
   private FluxCards() {}
@@ -59,13 +71,16 @@ public final class FluxCards {
     return Math.round(v * ctx.getResources().getDisplayMetrics().density);
   }
 
+  private static float dpf(Context ctx, float v) {
+    return v * ctx.getResources().getDisplayMetrics().density;
+  }
+
+  private static float clamp01(float v) {
+    return v < 0f ? 0f : (v > 1f ? 1f : v);
+  }
+
   /**
-   * Builds the Flux Notes-style hero carousel of favorite contacts.
-   *
-   * @param names       display names
-   * @param photoUris   contact photo URI strings (nullable / empty)
-   * @param callActions Runnable per favorite to place the call
-   * @param optActions  Runnable per favorite to open contact details/options
+   * Builds the Flux Gallery / Flux Notes-style hero carousel of favorite contacts.
    */
   public static View buildFavoritesCarousel(
       Activity activity,
@@ -89,32 +104,20 @@ public final class FluxCards {
       return wrap;
     }
 
-    int screenW = activity.getResources().getDisplayMetrics().widthPixels;
     int horizPad = dp(activity, 14);
-    int gap = dp(activity, 10);
-    int peek = count > 1 ? dp(activity, 52) : 0;
-    int cardW = Math.max(dp(activity, 200), screenW - horizPad * 2 - peek - (count > 1 ? gap : 0));
-    int cardH = dp(activity, 168);
-
-    HorizontalScrollView scroller = new HorizontalScrollView(activity);
-    scroller.setHorizontalScrollBarEnabled(false);
-    scroller.setOverScrollMode(View.OVER_SCROLL_NEVER);
-    scroller.setClipToPadding(false);
-    scroller.setPadding(horizPad, 0, horizPad, 0);
-
-    LinearLayout row = new LinearLayout(activity);
-    row.setOrientation(LinearLayout.HORIZONTAL);
-    row.setGravity(Gravity.CENTER_VERTICAL);
-    scroller.addView(
-        row,
-        new ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    int cardH = dp(activity, 196);
+    int gapPx = count > 1 ? dp(activity, 10) : 0;
+    int peekPx = count > 1 ? dp(activity, 58) : 0;
 
     final int[] paletteFallback = {
       0xFF2B4C3B, 0xFF3E355C, 0xFF4A3429, 0xFF264054, 0xFF4A2B3D, 0xFF2F4547
     };
 
+    final CardEntry[] entries = new CardEntry[count];
+    final PeekCarousel carousel = new PeekCarousel(activity, entries, gapPx, peekPx, cardH, horizPad);
+
     for (int i = 0; i < count; i++) {
+      final int idx = i;
       final String name = names.get(i) == null ? "" : names.get(i);
       final String photoUri = photoUris.get(i);
       final Runnable onCall = callActions.get(i);
@@ -124,14 +127,8 @@ public final class FluxCards {
       int fallbackTint = deriveVibrantTint(fallbackBase);
 
       FrameLayout card = new FrameLayout(activity);
-      LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(cardW, cardH);
-      if (i < count - 1) {
-        cp.rightMargin = gap;
-      }
-      card.setLayoutParams(cp);
-
       GradientDrawable cardBg = new GradientDrawable();
-      cardBg.setCornerRadius(dp(activity, 28));
+      cardBg.setCornerRadius(dpf(activity, 30));
       cardBg.setColor(fallbackBase);
       card.setBackground(cardBg);
       card.setClipToOutline(true);
@@ -149,27 +146,49 @@ public final class FluxCards {
       topScrim.setBackground(
           new GradientDrawable(
               GradientDrawable.Orientation.TOP_BOTTOM,
-              new int[] {0xB3080A0C, 0x22080A0C, 0x00080A0C}));
+              new int[] {0xB8080A0C, 0x28080A0C, 0x00080A0C}));
       card.addView(
           topScrim,
           new FrameLayout.LayoutParams(
-              FrameLayout.LayoutParams.MATCH_PARENT, dp(activity, 74), Gravity.TOP));
+              FrameLayout.LayoutParams.MATCH_PARENT, dp(activity, 82), Gravity.TOP));
 
       View botScrim = new View(activity);
       botScrim.setBackground(
           new GradientDrawable(
               GradientDrawable.Orientation.BOTTOM_TOP,
-              new int[] {0x99080A0C, 0x00080A0C}));
+              new int[] {0x9E080A0C, 0x00080A0C}));
       card.addView(
           botScrim,
           new FrameLayout.LayoutParams(
-              FrameLayout.LayoutParams.MATCH_PARENT, dp(activity, 68), Gravity.BOTTOM));
+              FrameLayout.LayoutParams.MATCH_PARENT, dp(activity, 74), Gravity.BOTTOM));
 
-      // 3. Name at top-left
+      // 3. Content overlay container so all overlays fade cleanly when card is peeking
+      FrameLayout overlay = new FrameLayout(activity);
+      card.addView(
+          overlay,
+          new FrameLayout.LayoutParams(
+              FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+      // Subtle big initial watermark when there is no photo.
+      TextView monogram = new TextView(activity);
+      monogram.setText(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase());
+      monogram.setTextColor(0x33FFFFFF);
+      monogram.setTextSize(TypedValue.COMPLEX_UNIT_SP, 76);
+      monogram.setTypeface(boldFont != null ? boldFont : Typeface.DEFAULT_BOLD);
+      FrameLayout.LayoutParams mp =
+          new FrameLayout.LayoutParams(
+              FrameLayout.LayoutParams.WRAP_CONTENT,
+              FrameLayout.LayoutParams.WRAP_CONTENT,
+              Gravity.BOTTOM | Gravity.START);
+      mp.leftMargin = dp(activity, 20);
+      mp.bottomMargin = dp(activity, 4);
+      overlay.addView(monogram, mp);
+
+      // Name at top-left
       TextView title = new TextView(activity);
       title.setText(name);
       title.setTextColor(Color.WHITE);
-      title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
+      title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
       title.setTypeface(boldFont != null ? boldFont : Typeface.DEFAULT_BOLD);
       title.setSingleLine(true);
       title.setEllipsize(TextUtils.TruncateAt.END);
@@ -178,14 +197,14 @@ public final class FluxCards {
               FrameLayout.LayoutParams.MATCH_PARENT,
               FrameLayout.LayoutParams.WRAP_CONTENT,
               Gravity.TOP | Gravity.START);
-      tp.leftMargin = dp(activity, 18);
-      tp.topMargin = dp(activity, 16);
-      tp.rightMargin = dp(activity, 64);
-      card.addView(title, tp);
+      tp.leftMargin = dp(activity, 20);
+      tp.topMargin = dp(activity, 18);
+      tp.rightMargin = dp(activity, 68);
+      overlay.addView(title, tp);
 
-      // 4. Options button at top-right (frosted dark circle)
+      // Options button at top-right (frosted dark circle)
       TextView optBtn = new TextView(activity);
-      optBtn.setText("\u22EF"); // ⋯
+      optBtn.setText("\u22EF");
       optBtn.setTextColor(Color.WHITE);
       optBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
       optBtn.setGravity(Gravity.CENTER);
@@ -202,77 +221,52 @@ public final class FluxCards {
             if (onOpt != null) onOpt.run();
           });
       FrameLayout.LayoutParams op =
-          new FrameLayout.LayoutParams(dp(activity, 38), dp(activity, 38), Gravity.TOP | Gravity.END);
-      op.topMargin = dp(activity, 12);
-      op.rightMargin = dp(activity, 12);
-      card.addView(optBtn, op);
+          new FrameLayout.LayoutParams(dp(activity, 40), dp(activity, 40), Gravity.TOP | Gravity.END);
+      op.topMargin = dp(activity, 14);
+      op.rightMargin = dp(activity, 14);
+      overlay.addView(optBtn, op);
 
-      // 5. Call button at bottom-right (dynamically tinted from cover photo!)
-      TextView callBtn = new TextView(activity);
-      if (iconFont != null) {
-        callBtn.setTypeface(iconFont);
-        callBtn.setText(String.valueOf((char) 0xe0b0)); // phone icon
-      } else {
-        callBtn.setText("\u260E");
-      }
-      callBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
-      callBtn.setGravity(Gravity.CENTER);
+      // Expressive MD3E call button at bottom-right with crisp vector phone handset
+      final Md3eCallButton callBtn = new Md3eCallButton(activity, fallbackTint);
       callBtn.setContentDescription("Call " + name);
-
-      GradientDrawable callBg = new GradientDrawable();
-      callBg.setCornerRadius(dp(activity, 15));
-      callBg.setColor(fallbackTint);
-      callBtn.setBackground(callBg);
-      callBtn.setTextColor(isLight(fallbackTint) ? 0xFF121518 : Color.WHITE);
       callBtn.setOnClickListener(
           v -> {
             v.performHapticFeedback(3);
-            bounce(v);
+            pressPulse(v);
             if (onCall != null) onCall.run();
           });
       FrameLayout.LayoutParams bp =
           new FrameLayout.LayoutParams(
-              dp(activity, 48), dp(activity, 48), Gravity.BOTTOM | Gravity.END);
+              dp(activity, 56), dp(activity, 56), Gravity.BOTTOM | Gravity.END);
       bp.bottomMargin = dp(activity, 14);
       bp.rightMargin = dp(activity, 14);
-      card.addView(callBtn, bp);
+      overlay.addView(callBtn, bp);
 
-      // Tapping anywhere on the card places the call.
+      // Tapping active card places call; tapping peeking card smoothly slides it into view
       card.setOnClickListener(
           v -> {
-            v.performHapticFeedback(3);
-            if (onCall != null) onCall.run();
+            if (carousel.getCurrentIndex() == idx) {
+              v.performHapticFeedback(3);
+              if (onCall != null) onCall.run();
+            } else {
+              carousel.smoothSelect(idx);
+            }
           });
 
-      // Subtle big initial watermark when there is no photo.
-      TextView monogram = new TextView(activity);
-      monogram.setText(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase());
-      monogram.setTextColor(0x33FFFFFF);
-      monogram.setTextSize(TypedValue.COMPLEX_UNIT_SP, 68);
-      monogram.setTypeface(boldFont != null ? boldFont : Typeface.DEFAULT_BOLD);
-      FrameLayout.LayoutParams mp =
-          new FrameLayout.LayoutParams(
-              FrameLayout.LayoutParams.WRAP_CONTENT,
-              FrameLayout.LayoutParams.WRAP_CONTENT,
-              Gravity.BOTTOM | Gravity.START);
-      mp.leftMargin = dp(activity, 18);
-      mp.bottomMargin = dp(activity, 2);
-      card.addView(monogram, mp);
-
-      // Load photo + extract tint asynchronously.
+      // Load high-res photo + extract vibrant tint asynchronously
       if (photoUri != null && !photoUri.isEmpty()) {
-        loadCoverAsync(activity, photoUri, cover, monogram, callBg, callBtn);
+        loadCoverAsync(activity, photoUri, cover, monogram, callBtn);
       }
 
-      row.addView(card);
+      carousel.addView(card);
+      entries[i] = new CardEntry(card, cardBg, overlay, topScrim, botScrim, optBtn, callBtn);
     }
 
     wrap.addView(
-        scroller,
-        new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        carousel,
+        new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, cardH));
 
-    // 6. Animated dot/pill indicator underneath (like Flux Notes / Flux Gallery)
+    // Animated smooth pill/dot indicator underneath (matches Flux Notes / Flux Gallery)
     if (count > 1) {
       int dotsCount = Math.min(count, 10);
       LinearLayout dotsRow = new LinearLayout(activity);
@@ -286,7 +280,7 @@ public final class FluxCards {
       wrap.addView(dotsRow, dpWrap);
 
       final View[] dots = new View[dotsCount];
-      final int activeW = dp(activity, 22);
+      final int activeW = dp(activity, 24);
       final int idleW = dp(activity, 6);
       final int dotH = dp(activity, 6);
 
@@ -304,20 +298,19 @@ public final class FluxCards {
         dots[i] = dot;
       }
 
-      final int step = cardW + gap;
-      scroller.setOnScrollChangeListener(
-          (v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
-            int idx = Math.max(0, Math.min(dotsCount - 1, Math.round((float) scrollX / step)));
+      carousel.setPositionListener(
+          pos -> {
+            float mappedPos = Math.min(pos, dotsCount - 1);
             for (int i = 0; i < dotsCount; i++) {
-              boolean active = i == idx;
+              float prox = clamp01(1f - Math.abs(i - mappedPos));
+              int wantW = Math.round(idleW + (activeW - idleW) * prox);
               ViewGroup.LayoutParams lp = dots[i].getLayoutParams();
-              int wantW = active ? activeW : idleW;
               if (lp.width != wantW) {
                 lp.width = wantW;
                 dots[i].setLayoutParams(lp);
               }
               ((GradientDrawable) dots[i].getBackground())
-                  .setColor(active ? accentColor : 0x55FFFFFF);
+                  .setColor(blendColor(0x55FFFFFF, accentColor, prox));
             }
           });
     }
@@ -325,9 +318,407 @@ public final class FluxCards {
     return wrap;
   }
 
+  private static int blendColor(int c1, int c2, float t) {
+    float inv = 1f - t;
+    int a = Math.round(Color.alpha(c1) * inv + Color.alpha(c2) * t);
+    int r = Math.round(Color.red(c1) * inv + Color.red(c2) * t);
+    int g = Math.round(Color.green(c1) * inv + Color.green(c2) * t);
+    int b = Math.round(Color.blue(c1) * inv + Color.blue(c2) * t);
+    return Color.argb(a, r, g, b);
+  }
+
+  private interface PositionListener {
+    void onPosition(float pos);
+  }
+
+  private static final class CardEntry {
+    final FrameLayout card;
+    final GradientDrawable bg;
+    final View overlay;
+    final View topScrim;
+    final View botScrim;
+    final View optBtn;
+    final View callBtn;
+
+    CardEntry(
+        FrameLayout card,
+        GradientDrawable bg,
+        View overlay,
+        View topScrim,
+        View botScrim,
+        View optBtn,
+        View callBtn) {
+      this.card = card;
+      this.bg = bg;
+      this.overlay = overlay;
+      this.topScrim = topScrim;
+      this.botScrim = botScrim;
+      this.optBtn = optBtn;
+      this.callBtn = callBtn;
+    }
+  }
+
   /**
-   * Builds connected MD3E segmented tabs for the stats strip (Calls | Missed | Talk time),
-   * matching Flux Notes' top filter tabs (All | Notes | Lists | Starred) and Flux Gallery.
+   * Custom touch-driven hero carousel implementing Flux Gallery / Flux Notes / Flux Files'
+   * smooth non-bouncing vertical-pill sneak-peek morph.
+   */
+  private static final class PeekCarousel extends FrameLayout {
+    private final CardEntry[] entries;
+    private final int gapPx;
+    private final int peekPx;
+    private final int cardH;
+    private final int horizPad;
+    private final int touchSlop;
+    private final float cornerActive;
+    private final float cornerPeek;
+
+    private float position = 0f;
+    private int currentIndex = 0;
+    private boolean dragging = false;
+    private float downX = 0f;
+    private float downY = 0f;
+    private float dragStartPos = 0f;
+    private VelocityTracker velocityTracker;
+    private ValueAnimator animator;
+    private PositionListener listener;
+
+    PeekCarousel(
+        Context ctx, CardEntry[] entries, int gapPx, int peekPx, int cardH, int horizPad) {
+      super(ctx);
+      this.entries = entries;
+      this.gapPx = gapPx;
+      this.peekPx = peekPx;
+      this.cardH = cardH;
+      this.horizPad = horizPad;
+      this.touchSlop = ViewConfiguration.get(ctx).getScaledTouchSlop();
+      this.cornerActive = dpf(ctx, 30);
+      this.cornerPeek = dpf(ctx, 28);
+      setClipChildren(true);
+      setClipToPadding(true);
+    }
+
+    int getCurrentIndex() {
+      return currentIndex;
+    }
+
+    void setPositionListener(PositionListener l) {
+      this.listener = l;
+    }
+
+    private int usableWidth() {
+      return Math.max(1, getWidth() - horizPad * 2);
+    }
+
+    private float activeWidth() {
+      if (entries.length <= 1) return usableWidth();
+      return Math.max(1f, usableWidth() - peekPx - gapPx);
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+      int w = MeasureSpec.getSize(widthMeasureSpec);
+      setMeasuredDimension(w, cardH);
+      int avail = Math.max(1, w - horizPad * 2);
+      float activeW = entries.length <= 1 ? avail : Math.max(1f, avail - peekPx - gapPx);
+      for (int i = 0; i < entries.length; i++) {
+        float cw = cardWidthFor(i, activeW, avail);
+        int cwInt = Math.max(0, Math.round(cw));
+        entries[i].card.measure(
+            MeasureSpec.makeMeasureSpec(cwInt, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(cardH, MeasureSpec.EXACTLY));
+      }
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+      applyPositions();
+    }
+
+    private float cardWidthFor(int i, float activeW, float totalW) {
+      if (entries.length == 1) return totalW;
+      float dist = i - position;
+      if (dist <= 0f) {
+        return activeW * clamp01(1f + dist);
+      } else if (dist <= 1f) {
+        return activeW * (1f - dist) + peekPx * dist;
+      } else if (dist <= 2f) {
+        return peekPx * (2f - dist);
+      }
+      return 0f;
+    }
+
+    private void applyPositions() {
+      int w = getWidth();
+      if (w <= 0) return;
+      float totalW = Math.max(1f, w - horizPad * 2);
+      float activeW = entries.length <= 1 ? totalW : Math.max(1f, totalW - peekPx - gapPx);
+      float x = horizPad;
+
+      for (int i = 0; i < entries.length; i++) {
+        CardEntry e = entries[i];
+        float dist = i - position;
+        float cw = cardWidthFor(i, activeW, totalW);
+        int cwInt = Math.round(cw);
+        if (cwInt <= 2) {
+          e.card.setVisibility(View.INVISIBLE);
+          continue;
+        }
+        e.card.setVisibility(View.VISIBLE);
+
+        // Re-measure only if card width changed so text/images crop cleanly without stretching or zoom
+        if (e.card.getMeasuredWidth() != cwInt || e.card.getMeasuredHeight() != cardH) {
+          e.card.measure(
+              MeasureSpec.makeMeasureSpec(cwInt, MeasureSpec.EXACTLY),
+              MeasureSpec.makeMeasureSpec(cardH, MeasureSpec.EXACTLY));
+        }
+        int xInt = Math.round(x);
+        e.card.layout(xInt, 0, xInt + cwInt, cardH);
+
+        // Smooth corner transition between active card (30 dp) and vertical peek pill (28 dp)
+        float peekFrac = clamp01(Math.abs(dist));
+        e.bg.setCornerRadius(cornerActive + (cornerPeek - cornerActive) * peekFrac);
+
+        // Smoothly fade overlays & scrims as the card narrows into a vertical peek pill
+        float alpha = clamp01(1f - Math.abs(dist) * 1.45f);
+        e.overlay.setAlpha(alpha);
+        e.topScrim.setAlpha(alpha);
+        e.botScrim.setAlpha(alpha);
+        boolean interactive = alpha > 0.35f;
+        e.optBtn.setEnabled(interactive);
+        e.callBtn.setEnabled(interactive);
+
+        float weightFrac =
+            entries.length == 1
+                ? 1f
+                : (dist >= -1f && dist <= 0f
+                    ? clamp01(1f + dist)
+                    : (dist > 0f && dist <= 1f ? 1f : (dist > 1f && dist <= 2f ? clamp01(2f - dist) : 0f)));
+        float gapAfter = 0f;
+        if (i < entries.length - 1 && weightFrac > 0.05f) {
+          gapAfter =
+              gapPx * ((dist >= -1f && dist <= 1f) ? 1f : clamp01(2f - dist));
+        }
+        x += cw + gapAfter;
+      }
+
+      if (listener != null) {
+        listener.onPosition(position);
+      }
+    }
+
+    void smoothSelect(int target) {
+      int clamped = Math.max(0, Math.min(entries.length - 1, target));
+      currentIndex = clamped;
+      if (animator != null) {
+        animator.cancel();
+      }
+      float start = position;
+      float delta = Math.abs(clamped - start);
+      long dur = Math.max(200L, Math.min(340L, Math.round(240f + delta * 100f)));
+      animator = ValueAnimator.ofFloat(start, clamped);
+      animator.setDuration(dur);
+      animator.setInterpolator(SMOOTH_DECEL);
+      animator.addUpdateListener(
+          a -> {
+            position = (Float) a.getAnimatedValue();
+            applyPositions();
+          });
+      animator.start();
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent ev) {
+      if (entries.length <= 1) return false;
+      int action = ev.getActionMasked();
+      if (action == MotionEvent.ACTION_DOWN) {
+        downX = ev.getX();
+        downY = ev.getY();
+        dragStartPos = position;
+        dragging = false;
+        if (animator != null) {
+          animator.cancel();
+        }
+        if (velocityTracker != null) {
+          velocityTracker.recycle();
+        }
+        velocityTracker = VelocityTracker.obtain();
+        velocityTracker.addMovement(ev);
+      } else if (action == MotionEvent.ACTION_MOVE) {
+        float dx = ev.getX() - downX;
+        float dy = ev.getY() - downY;
+        if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy) * 1.15f) {
+          dragging = true;
+          dragStartPos = position;
+          downX = ev.getX();
+          if (getParent() != null) {
+            getParent().requestDisallowInterceptTouchEvent(true);
+          }
+          return true;
+        }
+      } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+        dragging = false;
+        if (velocityTracker != null) {
+          velocityTracker.recycle();
+          velocityTracker = null;
+        }
+      }
+      return dragging;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent ev) {
+      if (entries.length <= 1) return super.onTouchEvent(ev);
+      if (velocityTracker == null) {
+        velocityTracker = VelocityTracker.obtain();
+      }
+      velocityTracker.addMovement(ev);
+
+      int action = ev.getActionMasked();
+      float activeW = activeWidth();
+
+      if (action == MotionEvent.ACTION_DOWN) {
+        downX = ev.getX();
+        dragStartPos = position;
+        return true;
+      } else if (action == MotionEvent.ACTION_MOVE) {
+        float dx = ev.getX() - downX;
+        float raw = dragStartPos - dx / activeW;
+        float maxIdx = entries.length - 1;
+        // Subtle clamp at edges — no rubber-band bounce
+        if (raw < 0f) {
+          position = Math.max(-0.06f, raw * 0.15f);
+        } else if (raw > maxIdx) {
+          position = Math.min(maxIdx + 0.06f, maxIdx + (raw - maxIdx) * 0.15f);
+        } else {
+          position = raw;
+        }
+        applyPositions();
+        return true;
+      } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+        velocityTracker.computeCurrentVelocity(1000);
+        float vx = velocityTracker.getXVelocity();
+        velocityTracker.recycle();
+        velocityTracker = null;
+
+        float moved = position - dragStartPos;
+        int target = currentIndex;
+        if (vx < -450f || moved > 0.18f) {
+          target = Math.min(entries.length - 1, currentIndex + 1);
+        } else if (vx > 450f || moved < -0.18f) {
+          target = Math.max(0, currentIndex - 1);
+        } else {
+          target = Math.max(0, Math.min(entries.length - 1, Math.round(position)));
+        }
+        dragging = false;
+        if (getParent() != null) {
+          getParent().requestDisallowInterceptTouchEvent(false);
+        }
+        smoothSelect(target);
+        return true;
+      }
+      return super.onTouchEvent(ev);
+    }
+  }
+
+  /**
+   * Expressive MD3E scalloped cookie/squircle button tinted from the contact photo,
+   * with a crisp vector-drawn Material 3 phone handset centered inside.
+   */
+  private static final class Md3eCallButton extends View {
+    private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path shapePath = new Path();
+    private final Path phonePath = new Path();
+    private int tintColor;
+
+    Md3eCallButton(Context ctx, int initialTint) {
+      super(ctx);
+      this.tintColor = initialTint;
+      bgPaint.setStyle(Paint.Style.FILL);
+      iconPaint.setStyle(Paint.Style.FILL);
+      applyColor();
+      setClickable(true);
+      setFocusable(true);
+    }
+
+    void setTintColor(int color) {
+      this.tintColor = color;
+      applyColor();
+      invalidate();
+    }
+
+    private void applyColor() {
+      bgPaint.setColor(tintColor);
+      iconPaint.setColor(isLight(tintColor) ? 0xFF131619 : Color.WHITE);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+      super.onSizeChanged(w, h, oldw, oldh);
+      buildScallopedSquircle(w, h);
+      buildPhonePath(w, h);
+    }
+
+    private void buildScallopedSquircle(int w, int h) {
+      shapePath.reset();
+      float cx = w * 0.5f;
+      float cy = h * 0.5f;
+      float baseR = Math.min(w, h) * 0.455f;
+      int steps = 96;
+      int lobes = 8; // 8-lobe MD3E expressive cookie silhouette
+      float amp = 0.055f;
+      for (int i = 0; i <= steps; i++) {
+        double angle = (i * 2.0 * Math.PI) / steps;
+        double r = baseR * (1.0 + amp * Math.cos(lobes * angle));
+        float px = cx + (float) (r * Math.cos(angle));
+        float py = cy + (float) (r * Math.sin(angle));
+        if (i == 0) {
+          shapePath.moveTo(px, py);
+        } else {
+          shapePath.lineTo(px, py);
+        }
+      }
+      shapePath.close();
+    }
+
+    private void buildPhonePath(int w, int h) {
+      phonePath.reset();
+      // Standard Material 3 filled rounded phone handset (24x24 viewBox)
+      phonePath.moveTo(19.23f, 15.26f);
+      phonePath.lineTo(16.69f, 14.97f);
+      phonePath.cubicTo(16.08f, 14.90f, 15.48f, 15.11f, 15.05f, 15.54f);
+      phonePath.lineTo(13.21f, 17.38f);
+      phonePath.cubicTo(10.38f, 15.94f, 8.06f, 13.63f, 6.62f, 10.79f);
+      phonePath.lineTo(8.47f, 8.94f);
+      phonePath.cubicTo(8.90f, 8.51f, 9.11f, 7.91f, 9.04f, 7.30f);
+      phonePath.lineTo(8.75f, 4.78f);
+      phonePath.cubicTo(8.63f, 3.77f, 7.78f, 3.01f, 6.76f, 3.01f);
+      phonePath.lineTo(5.03f, 3.01f);
+      phonePath.cubicTo(3.90f, 3.01f, 2.96f, 3.95f, 3.03f, 5.08f);
+      phonePath.cubicTo(3.56f, 13.62f, 10.39f, 20.44f, 18.92f, 20.97f);
+      phonePath.cubicTo(20.05f, 21.04f, 20.99f, 20.10f, 20.99f, 18.97f);
+      phonePath.lineTo(20.99f, 17.24f);
+      phonePath.cubicTo(21.00f, 16.23f, 20.24f, 15.38f, 19.23f, 15.26f);
+      phonePath.close();
+
+      float targetSize = Math.min(w, h) * 0.43f;
+      float scale = targetSize / 24f;
+      Matrix m = new Matrix();
+      m.postScale(scale, scale);
+      m.postTranslate((w - targetSize) * 0.5f, (h - targetSize) * 0.5f);
+      phonePath.transform(m);
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+      canvas.drawPath(shapePath, bgPaint);
+      canvas.drawPath(phonePath, iconPaint);
+    }
+  }
+
+  /**
+   * Builds connected MD3E segmented tabs for the stats strip (Calls | Missed | Talk time).
+   * Tapping any segment opens the dedicated Statistics view immediately.
    */
   public static View buildStatsTabs(
       Activity activity,
@@ -406,18 +797,10 @@ public final class FluxCards {
       seg.setOnClickListener(
           v -> {
             v.performHapticFeedback(3);
-            if (selectedStatsTab == idx) {
-              if (onOpenFullStats != null) onOpenFullStats.run();
-            } else {
-              selectedStatsTab = idx;
-              paintStatsTabs(segs, valViews, lblViews, softColor, fgColor, dimColor, accentColor, onAccentColor);
-              bounce(v);
-            }
-          });
-      seg.setOnLongClickListener(
-          v -> {
+            selectedStatsTab = idx;
+            paintStatsTabs(
+                segs, valViews, lblViews, softColor, fgColor, dimColor, accentColor, onAccentColor);
             if (onOpenFullStats != null) onOpenFullStats.run();
-            return true;
           });
 
       segs[i] = seg;
@@ -454,7 +837,8 @@ public final class FluxCards {
    * Styles the search bar's left search icon with the Flux Notes pill background
    * (22 dp outer corners, 12 dp inner corners, dynamic accent fill).
    */
-  public static void styleSearchLeftIcon(Context ctx, TextView iconBtn, int accentColor, int onAccentColor) {
+  public static void styleSearchLeftIcon(
+      Context ctx, TextView iconBtn, int accentColor, int onAccentColor) {
     if (iconBtn == null) return;
     float outer = dp(ctx, 22);
     float inner = dp(ctx, 12);
@@ -474,7 +858,8 @@ public final class FluxCards {
   /**
    * Clears the background from the search bar's right voice button (Flux Notes style).
    */
-  public static void styleSearchVoiceButton(Context ctx, TextView voiceBtn, int fgColor, int ignored) {
+  public static void styleSearchVoiceButton(
+      Context ctx, TextView voiceBtn, int fgColor, int ignored) {
     if (voiceBtn == null) return;
     voiceBtn.setBackground(null);
     voiceBtn.setTextColor(fgColor);
@@ -495,15 +880,15 @@ public final class FluxCards {
     return seconds + "s";
   }
 
-  private static void bounce(View v) {
+  private static void pressPulse(View v) {
     v.animate().cancel();
-    v.setScaleX(0.92f);
-    v.setScaleY(0.92f);
+    v.setScaleX(0.93f);
+    v.setScaleY(0.93f);
     v.animate()
         .scaleX(1f)
         .scaleY(1f)
-        .setDuration(220)
-        .setInterpolator(new OvershootInterpolator(1.6f))
+        .setDuration(180)
+        .setInterpolator(new DecelerateInterpolator())
         .start();
   }
 
@@ -512,23 +897,21 @@ public final class FluxCards {
       String uriStr,
       ImageView cover,
       TextView monogram,
-      GradientDrawable callBg,
-      TextView callBtn) {
+      Md3eCallButton callBtn) {
     Bitmap cached = PHOTO_CACHE.get(uriStr);
     Integer cachedTint = TINT_CACHE.get(uriStr);
     if (cached != null) {
       cover.setImageBitmap(cached);
       monogram.setVisibility(View.GONE);
       if (cachedTint != null) {
-        callBg.setColor(cachedTint);
-        callBtn.setTextColor(isLight(cachedTint) ? 0xFF121518 : Color.WHITE);
+        callBtn.setTintColor(cachedTint);
       }
       return;
     }
     cover.setTag(uriStr);
     IO.execute(
         () -> {
-          Bitmap bmp = decodeBitmap(ctx, uriStr, 540);
+          Bitmap bmp = decodeHighRes(ctx, uriStr, 1080);
           if (bmp == null) return;
           int tint = extractAccentTint(bmp);
           PHOTO_CACHE.put(uriStr, bmp);
@@ -538,16 +921,36 @@ public final class FluxCards {
                 if (uriStr.equals(cover.getTag())) {
                   cover.setImageBitmap(bmp);
                   monogram.setVisibility(View.GONE);
-                  callBg.setColor(tint);
-                  callBtn.setTextColor(isLight(tint) ? 0xFF121518 : Color.WHITE);
+                  callBtn.setTintColor(tint);
                 }
               });
         });
   }
 
-  private static Bitmap decodeBitmap(Context ctx, String uriStr, int maxSize) {
+  private static Bitmap decodeHighRes(Context ctx, String uriStr, int maxSize) {
+    // Prefer full-res display_photo when URI references a ContactsContract contact photo
+    Bitmap best = null;
     try {
-      Uri uri = Uri.parse(uriStr);
+      Uri parsed = Uri.parse(uriStr);
+      String s = parsed.toString();
+      if (s.contains("com.android.contacts/contacts/")) {
+        long contactId = ContentUris.parseId(parsed);
+        if (contactId > 0) {
+          Uri displayUri =
+              Uri.withAppendedPath(
+                  ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId),
+                  ContactsContract.Contacts.Photo.DISPLAY_PHOTO);
+          best = decodeBitmap(ctx, displayUri, maxSize);
+        }
+      }
+    } catch (Exception ignored) {
+    }
+    if (best != null) return best;
+    return decodeBitmap(ctx, Uri.parse(uriStr), maxSize);
+  }
+
+  private static Bitmap decodeBitmap(Context ctx, Uri uri, int maxSize) {
+    try {
       if (Build.VERSION.SDK_INT >= 28) {
         ImageDecoder.Source src = ImageDecoder.createSource(ctx.getContentResolver(), uri);
         return ImageDecoder.decodeBitmap(
@@ -572,10 +975,6 @@ public final class FluxCards {
     }
   }
 
-  /**
-   * Samples the cover photo on a coarse grid and returns a vibrant MD3E-friendly tint
-   * color (used for the card's call button).
-   */
   private static int extractAccentTint(Bitmap bmp) {
     int w = bmp.getWidth();
     int h = bmp.getHeight();
@@ -597,7 +996,6 @@ public final class FluxCards {
         Color.colorToHSV(px, hsv);
         float sat = hsv[1];
         float val = hsv[2];
-        // Prefer vivid, mid-bright tones for an expressive tint.
         float score = sat * (1f - Math.abs(val - 0.65f));
         if (sat > 0.20f && val > 0.22f && score > bestScore) {
           bestScore = score;

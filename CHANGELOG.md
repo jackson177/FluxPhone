@@ -1,3 +1,17 @@
+# Flux Phone 2.14 → 2.15
+
+versionCode 25 → 26, versionName 2.14 → 2.15.
+
+## Fixes & MD3E carousel polish
+- **Fixed `All calls` / `Missed` segmented tabs (`Main.smali`)**: Restored `v4 = 6` (`6 dp` icon-to-label gap) before jumping to `:goto_b` after mounting favorite hero cards; previously `v4` remained `-1` (`MATCH_PARENT`), which pushed both text labels off-screen and shifted the icons left.
+- **Bigger hero cards matching Flux Gallery (`FluxCards.java`)**: Increased card height from `168 dp` to `196 dp` (`30 dp` active corners, `28 dp` vertical peek pill, `58 dp` peek width, `10 dp` gap).
+- **Smooth non-bouncing sneak-peek carousel (`FluxCards.PeekCarousel`)**: Replaced `HorizontalScrollView` with a touch-driven morphing carousel matching Flux Gallery / Flux Notes / Flux Files. The next card peeks as a vertical rounded pill and smoothly expands into the active card on drag or flick using `PathInterpolator(0.2, 0, 0, 1)` — **no bounce, no overshoot, no zoom**, with clean overlay fade and smoothly interpolated dot/pill indicators.
+- **MD3E call button & crisp vector phone icon (`FluxCards.Md3eCallButton`)**: Replaced the font glyph and rounded square with a custom-drawn 8-lobe MD3E scalloped cookie silhouette (`56×56 dp`) dynamically tinted from the cover photo, housing a crisp Material 3 rounded vector phone handset.
+- **Stats strip opens full Statistics (`FluxCards.buildStatsTabs`)**: Tapping any segment (`Calls`, `Missed`, or `Talk time`) now opens the dedicated Statistics view immediately.
+- **Higher-resolution favorite photos (`FluxCards.decodeHighRes`)**: Attempts full `display_photo` resolution for contact URIs and decodes up to `1080 px` (up from `540 px`), with a `24 MB` `LruCache`.
+
+---
+
 # Flux Phone 2.13 → 2.14
 
 versionCode 24 → 25, versionName 2.13 → 2.14.

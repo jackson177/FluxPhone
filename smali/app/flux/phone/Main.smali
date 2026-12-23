@@ -29191,6 +29191,8 @@
 
     invoke-static {v0, v3}, Lapp/flux/phone/CardBridge;->mountFavorites(Lapp/flux/phone/Main;Landroid/widget/LinearLayout;)Z
 
+    const/4 v4, 0x6
+
     goto/16 :goto_b
     iget-object v3, v0, Lapp/flux/phone/Main;->prefs:Landroid/content/SharedPreferences;
 
