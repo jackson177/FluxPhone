@@ -1,3 +1,12 @@
+# Flux Phone 2.17 → 2.18
+
+versionCode 28 → 29, versionName 2.17 → 2.18.
+
+## UI polish
+- **Tighter profile ring gap (`UiTweaks.applyProfileRing`)**: Reduced the breathing gap between the dynamic accent ring and the profile photo from `3 dp` to **`2 dp`** to match Flux Calculator, Flux Gallery, and Flux Notes.
+
+---
+
 # Flux Phone 2.16 → 2.17
 
 versionCode 27 → 28, versionName 2.16 → 2.17.

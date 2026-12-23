@@ -177,7 +177,7 @@
 
     invoke-virtual {v0, v2, v3}, Landroid/graphics/drawable/GradientDrawable;->setStroke(II)V
 
-    const/high16 v3, 0x40400000    # 3.0f
+    const/high16 v3, 0x40000000    # 2.0f
 
     invoke-virtual {p0, v3}, Lapp/flux/phone/Base;->d(F)I
 
