@@ -74,8 +74,30 @@ public final class FluxCards {
   private static boolean lastQueryArabic = false;
   private static boolean lastQueryPhone = false;
   private static String lastQueryDigits = "";
+  private static Runnable pendingSearch = null;
 
   private FluxCards() {}
+
+  /**
+   * Coalesces rapid typing / deleting into a single refresh off the IME text-commit frame
+   * so letters appear and disappear instantaneously at 120 FPS.
+   */
+  public static void scheduleSearch(final Runnable action, boolean immediate) {
+    if (pendingSearch != null) {
+      MAIN.removeCallbacks(pendingSearch);
+      pendingSearch = null;
+    }
+    if (immediate) {
+      action.run();
+      return;
+    }
+    pendingSearch =
+        () -> {
+          pendingSearch = null;
+          action.run();
+        };
+    MAIN.postDelayed(pendingSearch, 45L);
+  }
 
   /**
    * Zero-regex fast matcher called by Main.matches() for every contact & call-log entry.

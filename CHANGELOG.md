@@ -1,3 +1,14 @@
+# Flux Phone 2.19 → 2.20
+
+versionCode 30 → 31, versionName 2.19 → 2.20.
+
+## Performance
+- **Silky-smooth typing & deleting in Search (`Main$6`, `SearchRefreshRun`, `FluxCards.scheduleSearch`)**:
+  - Coalesced rapid typing and backspace events off the synchronous IME commit frame (`45 ms` debounce, instant when cleared to empty) so letters appear and delete with zero stutter.
+  - Stopped calling `voice.setText(...)` and `voice.setContentDescription(...)` on every single character when the empty/non-empty state hasn't changed, eliminating unnecessary search bar relayouts during typing.
+
+---
+
 # Flux Phone 2.18 → 2.19
 
 versionCode 29 → 30, versionName 2.18 → 2.19.

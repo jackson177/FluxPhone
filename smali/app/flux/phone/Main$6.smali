@@ -40,61 +40,61 @@
 
 # virtual methods
 .method public afterTextChanged(Landroid/text/Editable;)V
-    .locals 2
-
-    .line 647
-    iget-object v0, p0, Lapp/flux/phone/Main$6;->val$voice:Landroid/widget/TextView;
-
-    invoke-interface {p1}, Landroid/text/Editable;->length()I
-
-    move-result v1
-
-    if-nez v1, :cond_0
-
-    const-string v1, "\ue029"
-
-    goto :goto_0
-
-    :cond_0
-    const-string v1, "\ue5cd"
-
-    :goto_0
-    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
-
-    .line 648
-    iget-object v0, p0, Lapp/flux/phone/Main$6;->val$voice:Landroid/widget/TextView;
+    .locals 4
 
     invoke-interface {p1}, Landroid/text/Editable;->length()I
 
     move-result p1
 
-    if-nez p1, :cond_1
+    iget-object v0, p0, Lapp/flux/phone/Main$6;->val$voice:Landroid/widget/TextView;
 
-    const-string p1, "Voice search"
+    if-nez p1, :cond_clear
 
-    goto :goto_1
+    const-string v1, "\ue029"
 
-    :cond_1
-    const-string p1, "Clear"
+    const-string v2, "Voice search"
 
-    :goto_1
-    invoke-virtual {v0, p1}, Landroid/widget/TextView;->setContentDescription(Ljava/lang/CharSequence;)V
+    goto :goto_icon
 
-    .line 649
-    iget-object p1, p0, Lapp/flux/phone/Main$6;->this$0:Lapp/flux/phone/Main;
+    :cond_clear
+    const-string v1, "\ue5cd"
 
-    invoke-virtual {p1}, Lapp/flux/phone/Main;->refresh()V
+    const-string v2, "Clear"
 
-    .line 650
-    iget-object p1, p0, Lapp/flux/phone/Main$6;->this$0:Lapp/flux/phone/Main;
+    :goto_icon
+    invoke-virtual {v0}, Landroid/widget/TextView;->getText()Ljava/lang/CharSequence;
 
-    iget-object p1, p1, Lapp/flux/phone/Main;->list:Landroid/widget/ListView;
+    move-result-object v3
 
-    const/4 v0, 0x0
+    invoke-static {v3, v1}, Landroid/text/TextUtils;->equals(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z
 
-    invoke-virtual {p1, v0}, Landroid/widget/ListView;->setSelection(I)V
+    move-result v3
 
-    .line 651
+    if-nez v3, :cond_skip_icon
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    invoke-virtual {v0, v2}, Landroid/widget/TextView;->setContentDescription(Ljava/lang/CharSequence;)V
+
+    :cond_skip_icon
+    new-instance v0, Lapp/flux/phone/SearchRefreshRun;
+
+    iget-object v1, p0, Lapp/flux/phone/Main$6;->this$0:Lapp/flux/phone/Main;
+
+    invoke-direct {v0, v1}, Lapp/flux/phone/SearchRefreshRun;-><init>(Lapp/flux/phone/Main;)V
+
+    if-nez p1, :cond_debounce
+
+    const/4 v1, 0x1
+
+    goto :goto_sched
+
+    :cond_debounce
+    const/4 v1, 0x0
+
+    :goto_sched
+    invoke-static {v0, v1}, Lapp/flux/phone/FluxCards;->scheduleSearch(Ljava/lang/Runnable;Z)V
+
     return-void
 .end method
 
