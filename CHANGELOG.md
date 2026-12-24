@@ -1,3 +1,12 @@
+# Flux Phone 2.28 → 2.29
+
+versionCode 39 → 40, versionName 2.28 → 2.29.
+
+## Incoming calls
+- **Popup vs. Fullscreen while unlocked (`FluxCards.fullScreenWhenUnlocked`, `Line.smali`)**: Added a **"Fullscreen when unlocked"** MD3E switch inside **3rd party calls** settings (OFF = pop-up notification while phone is unlocked, ON = fullscreen call screen even while unlocked).
+
+---
+
 # Flux Phone 2.27 → 2.28
 
 versionCode 38 → 39, versionName 2.27 → 2.28.

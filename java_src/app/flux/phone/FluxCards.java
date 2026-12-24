@@ -261,6 +261,12 @@ public final class FluxCards {
     return sp.getBoolean(key, true);
   }
 
+  public static boolean fullScreenWhenUnlocked(Context ctx) {
+    if (ctx == null) return false;
+    return ctx.getSharedPreferences("phone", Context.MODE_PRIVATE)
+        .getBoolean("fullScreenUnlocked", false);
+  }
+
   /**
    * Places a callback into the originating 3rd-party app (WhatsApp / Telegram / Instagram)
    * when Telecom's API 36 callback isn't available.
@@ -337,8 +343,9 @@ public final class FluxCards {
 
     String[][] apps = {
       {"WhatsApp", "overlay.WhatsApp", "WhatsApp & WhatsApp Business"},
-      {"Telegram", "overlay.Telegram", "Telegram, Telegram X & Exteragram"},
-      {"Instagram", "overlay.Instagram", "Instagram & Instagram Lite"}
+      {"Telegram", "overlay.Telegram", "Telegram & Telegram X"},
+      {"Instagram", "overlay.Instagram", "Instagram & Instagram Lite"},
+      {"Fullscreen when unlocked", "fullScreenUnlocked", "Off shows popup notification while unlocked"}
     };
 
     for (int i = 0; i < apps.length; i++) {
@@ -375,7 +382,13 @@ public final class FluxCards {
       row.addView(textCol, new LinearLayout.LayoutParams(0, -2, 1f));
 
       final Md3eSwitch sw =
-          new Md3eSwitch(activity, sp.getBoolean(prefKey, true), accentColor, onAccentColor, dimColor, cardColor);
+          new Md3eSwitch(
+              activity,
+              sp.getBoolean(prefKey, !"fullScreenUnlocked".equals(prefKey)),
+              accentColor,
+              onAccentColor,
+              dimColor,
+              cardColor);
       sw.setOnToggle(isChecked -> sp.edit().putBoolean(prefKey, isChecked).apply());
       row.addView(sw, new LinearLayout.LayoutParams(dp(activity, 56), dp(activity, 34)));
       row.setOnClickListener(
