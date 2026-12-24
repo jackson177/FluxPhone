@@ -1,3 +1,12 @@
+# Flux Phone 2.30 → 2.31
+
+versionCode 41 → 42, versionName 2.30 → 2.31.
+
+## Layout options
+- **"Stats above favorites" toggle (`Main.smali`, `CardBridge.mountFavorites`)**: Added a switch right below **Call statistics card** to move the `Calls | Missed | Talk time` segmented strip above the favorite hero cards and directly below the search bar.
+
+---
+
 # Flux Phone 2.29 → 2.30
 
 versionCode 40 → 41, versionName 2.29 → 2.30.

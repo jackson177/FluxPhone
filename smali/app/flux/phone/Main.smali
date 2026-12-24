@@ -8238,6 +8238,12 @@
 
     invoke-virtual {v0, v3, v1, v2}, Lapp/flux/phone/Main$Sheet;->toggle(Ljava/lang/String;Ljava/lang/String;I)V
 
+    const-string v1, "Stats above favorites"
+
+    const-string v3, "statsTop"
+
+    invoke-virtual {v0, v3, v1, v2}, Lapp/flux/phone/Main$Sheet;->toggle(Ljava/lang/String;Ljava/lang/String;I)V
+
     .line 4071
     const-string v1, "Contact alphabet index"
 
@@ -29655,6 +29661,16 @@
     move-result v2
 
     if-eqz v2, :cond_14
+
+    iget-object v2, v0, Lapp/flux/phone/Main;->prefs:Landroid/content/SharedPreferences;
+
+    const-string v3, "statsTop"
+
+    invoke-interface {v2, v3, v5}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v2
+
+    if-nez v2, :cond_14
 
     .line 2134
     iget-object v2, v0, Lapp/flux/phone/Main;->top:Landroid/widget/LinearLayout;

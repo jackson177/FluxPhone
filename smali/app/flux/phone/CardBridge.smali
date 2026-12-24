@@ -159,6 +159,31 @@
     return v0
 
     :cond_go
+    iget-object v0, p0, Lapp/flux/phone/Main;->prefs:Landroid/content/SharedPreferences;
+
+    const-string v5, "stats"
+
+    const/4 v6, 0x0
+
+    invoke-interface {v0, v5, v6}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v5
+
+    if-eqz v5, :cond_no_top_stats
+
+    const-string v5, "statsTop"
+
+    invoke-interface {v0, v5, v6}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v5
+
+    if-eqz v5, :cond_no_top_stats
+
+    iget-object v5, p0, Lapp/flux/phone/Main;->history:Ljava/util/List;
+
+    invoke-static {p0, p1, v5}, Lapp/flux/phone/CardBridge;->mountStats(Lapp/flux/phone/Main;Landroid/widget/LinearLayout;Ljava/util/List;)V
+
+    :cond_no_top_stats
     iget-object v5, p0, Lapp/flux/phone/Main;->bold:Landroid/graphics/Typeface;
 
     iget-object v6, p0, Lapp/flux/phone/Main;->icons:Landroid/graphics/Typeface;
