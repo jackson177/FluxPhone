@@ -1468,7 +1468,7 @@
 
     invoke-virtual {v0, p1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    invoke-static {p0}, Lapp/flux/phone/CallFocus;->hold(Landroid/content/Context;)V
+    invoke-static {p0, p1}, Lapp/flux/phone/CallFocus;->holdIfCellular(Landroid/content/Context;Landroid/telecom/Call;)V
 
     .line 231
     invoke-static {p1}, Lapp/flux/phone/Connect;->source(Landroid/telecom/Call;)Ljava/lang/String;

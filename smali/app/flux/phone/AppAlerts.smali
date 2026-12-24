@@ -1305,8 +1305,19 @@
 
     return-void
 
-    .line 145
     :cond_0
+    iget-object v0, p1, Lapp/flux/phone/AppAlerts$Entry;->pkg:Ljava/lang/String;
+
+    invoke-static {p0, v0}, Lapp/flux/phone/Connect;->overlayAllowed(Landroid/content/Context;Ljava/lang/String;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_overlay_ok
+
+    return-void
+
+    .line 145
+    :cond_overlay_ok
     iget-object v0, p1, Lapp/flux/phone/AppAlerts$Entry;->answer:Landroid/app/PendingIntent;
 
     const/4 v1, 0x0

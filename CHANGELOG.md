@@ -1,3 +1,18 @@
+# Flux Phone 2.24 → 2.25
+
+versionCode 35 → 36, versionName 2.24 → 2.25.
+
+## Fixes & Features
+- **Fixed car Bluetooth music continuing during cellular calls (`FluxCards.holdCallAudio`, `pauseActiveMediaSessions`)**:
+  - Uses `MediaSessionManager.getActiveSessions(AppAlerts)` to call `transportControls.pause()` directly on every active music session (Spotify, YouTube Music, Apple Music, Samsung Music, etc.) in addition to `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE`, `KEYCODE_MEDIA_PAUSE`, and the pause broadcast.
+  - Adds a safe temporary `STREAM_MUSIC` mute fallback (`ADJUST_MUTE`) if audio is still playing at `+700 ms`, automatically unmuted (`ADJUST_UNMUTE`) when the call ends.
+- **Fixed 3rd-party call microphone muted after answering (`CallFocus.holdIfCellular`, `Line`, `Line$1`)**:
+  - Never acquires `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE` or mutes music for self-managed VoIP calls (WhatsApp, Telegram, Instagram), releasing focus immediately so those apps keep full mic and audio control.
+- **New "3rd party calls" section (`FluxCards.openThirdPartyCallsSheet`, `ThirdPartyOpenRun`, `Connect.overlayAllowed`, `AppAlerts.publish`)**:
+  - Added a dedicated **3rd party calls** menu item under Settings with toggles to enable or disable the Flux Phone call screen UI overlay independently for **WhatsApp**, **Telegram**, and **Instagram**.
+
+---
+
 # Flux Phone 2.23 → 2.24
 
 versionCode 34 → 35, versionName 2.23 → 2.24.

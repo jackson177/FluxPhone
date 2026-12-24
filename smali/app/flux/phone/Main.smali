@@ -22830,6 +22830,14 @@
 
     invoke-virtual {v0, v2, v5, v1}, Lapp/flux/phone/Main$Sheet;->item(ILjava/lang/String;Ljava/lang/Runnable;)V
 
+    new-instance v1, Lapp/flux/phone/ThirdPartyOpenRun;
+
+    invoke-direct {v1, p0}, Lapp/flux/phone/ThirdPartyOpenRun;-><init>(Lapp/flux/phone/Main;)V
+
+    const-string v5, "3rd party calls"
+
+    invoke-virtual {v0, v2, v5, v1}, Lapp/flux/phone/Main$Sheet;->item(ILjava/lang/String;Ljava/lang/Runnable;)V
+
     .line 3368
     new-instance v1, Lapp/flux/phone/Main$$ExternalSyntheticLambda43;
 

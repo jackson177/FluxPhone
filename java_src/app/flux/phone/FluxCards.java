@@ -2,14 +2,20 @@ package app.flux.phone;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
 import android.os.SystemClock;
 import android.view.KeyEvent;
+import android.widget.Switch;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -88,6 +94,7 @@ public final class FluxCards {
   private static AudioFocusRequest callFocusReq = null;
   private static int callFocusGen = 0;
   private static boolean callActive = false;
+  private static boolean didMuteMusic = false;
   private static Runnable pendingPause1 = null;
   private static Runnable pendingPause2 = null;
 
@@ -95,8 +102,9 @@ public final class FluxCards {
 
   /**
    * Acquires exclusive transient voice-communication audio focus and pauses any active
-   * music playback (including car Bluetooth A2DP streams that keep playing when a call
-   * is answered or switched to earpiece/phone speaker).
+   * music playback (via MediaSessionManager, media key, broadcast, and temporary
+   * STREAM_MUSIC mute fallback if a rogue player keeps playing over a cellular call).
+   * Never invoked for 3rd-party VoIP calls (WhatsApp / Telegram / Instagram).
    */
   public static synchronized void holdCallAudio(Context ctx, boolean forcePause) {
     if (ctx == null) return;
@@ -125,28 +133,61 @@ public final class FluxCards {
       }
       am.requestAudioFocus(callFocusReq);
 
+      pauseActiveMediaSessions(app);
       if (forcePause || am.isMusicActive()) {
         sendMediaPause(app, am);
       }
 
       // Guard against car BT head units / media players resuming A2DP right after routing changes.
-      pendingPause1 = () -> recheckMusicPause(app, gen);
-      pendingPause2 = () -> recheckMusicPause(app, gen);
+      pendingPause1 = () -> recheckMusicPause(app, gen, false);
+      pendingPause2 = () -> recheckMusicPause(app, gen, true);
       MAIN.postDelayed(pendingPause1, 250L);
       MAIN.postDelayed(pendingPause2, 700L);
     } catch (Throwable ignored) {
     }
   }
 
-  private static synchronized void recheckMusicPause(Context app, int gen) {
+  private static void pauseActiveMediaSessions(Context app) {
+    try {
+      MediaSessionManager msm =
+          (MediaSessionManager) app.getSystemService(Context.MEDIA_SESSION_SERVICE);
+      if (msm == null) return;
+      ComponentName listener = new ComponentName(app, "app.flux.phone.AppAlerts");
+      List<MediaController> controllers = msm.getActiveSessions(listener);
+      if (controllers == null) return;
+      for (int i = 0; i < controllers.size(); i++) {
+        MediaController mc = controllers.get(i);
+        if (mc == null) continue;
+        PlaybackState ps = mc.getPlaybackState();
+        if (ps == null
+            || ps.getState() == PlaybackState.STATE_PLAYING
+            || ps.getState() == PlaybackState.STATE_BUFFERING
+            || ps.getState() == PlaybackState.STATE_CONNECTING) {
+          mc.getTransportControls().pause();
+        }
+      }
+    } catch (Throwable ignored) {
+      // SecurityException if NotificationListenerService access isn't granted.
+    }
+  }
+
+  private static synchronized void recheckMusicPause(Context app, int gen, boolean allowMute) {
     if (!callActive || gen != callFocusGen) return;
     try {
       AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
-      if (am != null && am.isMusicActive()) {
+      if (am == null) return;
+      pauseActiveMediaSessions(app);
+      if (am.isMusicActive()) {
         if (callFocusReq != null) {
           am.requestAudioFocus(callFocusReq);
         }
         sendMediaPause(app, am);
+        if (allowMute && !didMuteMusic) {
+          if (Build.VERSION.SDK_INT >= 23 && !am.isStreamMute(AudioManager.STREAM_MUSIC)) {
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0);
+            didMuteMusic = true;
+          }
+        }
       }
     } catch (Throwable ignored) {
     }
@@ -182,19 +223,166 @@ public final class FluxCards {
     callActive = false;
     callFocusGen++;
     cancelPendingPauses();
-    if (callFocusReq == null || ctx == null) {
-      callFocusReq = null;
-      return;
-    }
-    try {
-      AudioManager am =
-          (AudioManager) ctx.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
-      if (am != null) {
-        am.abandonAudioFocusRequest(callFocusReq);
+    if (ctx != null) {
+      try {
+        AudioManager am =
+            (AudioManager) ctx.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) {
+          if (didMuteMusic) {
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
+            didMuteMusic = false;
+          }
+          if (callFocusReq != null) {
+            am.abandonAudioFocusRequest(callFocusReq);
+          }
+        }
+      } catch (Throwable ignored) {
       }
-    } catch (Throwable ignored) {
     }
+    didMuteMusic = false;
     callFocusReq = null;
+  }
+
+  /**
+   * Checks whether the Flux Phone callscreen UI overlay is enabled for a 3rd-party app label.
+   * Covers WhatsApp/Business, Telegram/X/Exteragram, and Instagram/Lite.
+   */
+  public static boolean overlayAllowed(Context ctx, String appLabel) {
+    if (ctx == null || appLabel == null) return true;
+    String key = null;
+    if (appLabel.startsWith("WhatsApp")) {
+      key = "overlay.WhatsApp";
+    } else if (appLabel.equals("Telegram") || appLabel.equals("Exteragram")) {
+      key = "overlay.Telegram";
+    } else if (appLabel.equals("Instagram")) {
+      key = "overlay.Instagram";
+    }
+    if (key == null) return true;
+    SharedPreferences sp = ctx.getSharedPreferences("phone", Context.MODE_PRIVATE);
+    return sp.getBoolean(key, true);
+  }
+
+  /**
+   * Opens the "3rd party calls" bottom-sheet dialog allowing the user to enable or disable
+   * the Flux Phone callscreen UI overlay individually for WhatsApp, Telegram, and Instagram.
+   */
+  public static void openThirdPartyCallsSheet(
+      Activity activity,
+      int bgColor,
+      int cardColor,
+      int fgColor,
+      int dimColor,
+      int accentColor,
+      int onAccentColor,
+      Typeface boldFont,
+      Typeface regularFont) {
+    final SharedPreferences sp = activity.getSharedPreferences("phone", Context.MODE_PRIVATE);
+    final android.app.Dialog dialog = new android.app.Dialog(activity);
+    dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+    LinearLayout sheet = new LinearLayout(activity);
+    sheet.setOrientation(LinearLayout.VERTICAL);
+    int padH = dp(activity, 20);
+    int padV = dp(activity, 20);
+    sheet.setPadding(padH, padV, padH, padV);
+    GradientDrawable bg = new GradientDrawable();
+    bg.setColor(bgColor);
+    bg.setCornerRadius(dpf(activity, 28));
+    sheet.setBackground(bg);
+
+    TextView title = new TextView(activity);
+    title.setText("3rd party calls");
+    title.setTextColor(fgColor);
+    title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+    title.setTypeface(boldFont != null ? boldFont : Typeface.DEFAULT_BOLD);
+    sheet.addView(title);
+
+    TextView sub = new TextView(activity);
+    sub.setText("Choose which apps use the Flux Phone call screen overlay.");
+    sub.setTextColor(dimColor);
+    sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+    sub.setTypeface(regularFont != null ? regularFont : Typeface.DEFAULT);
+    LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
+    subLp.topMargin = dp(activity, 4);
+    subLp.bottomMargin = dp(activity, 14);
+    sheet.addView(sub, subLp);
+
+    String[][] apps = {
+      {"WhatsApp", "overlay.WhatsApp", "WhatsApp & WhatsApp Business"},
+      {"Telegram", "overlay.Telegram", "Telegram, Telegram X & Exteragram"},
+      {"Instagram", "overlay.Instagram", "Instagram & Instagram Lite"}
+    };
+
+    for (int i = 0; i < apps.length; i++) {
+      final String name = apps[i][0];
+      final String prefKey = apps[i][1];
+      final String desc = apps[i][2];
+
+      LinearLayout row = new LinearLayout(activity);
+      row.setOrientation(LinearLayout.HORIZONTAL);
+      row.setGravity(Gravity.CENTER_VERTICAL);
+      GradientDrawable rowBg = new GradientDrawable();
+      rowBg.setColor(cardColor);
+      rowBg.setCornerRadius(dpf(activity, 20));
+      row.setBackground(rowBg);
+      row.setPadding(dp(activity, 16), dp(activity, 14), dp(activity, 14), dp(activity, 14));
+
+      LinearLayout textCol = new LinearLayout(activity);
+      textCol.setOrientation(LinearLayout.VERTICAL);
+
+      TextView label = new TextView(activity);
+      label.setText(name);
+      label.setTextColor(fgColor);
+      label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+      label.setTypeface(boldFont != null ? boldFont : Typeface.DEFAULT_BOLD);
+      textCol.addView(label);
+
+      TextView detail = new TextView(activity);
+      detail.setText(desc);
+      detail.setTextColor(dimColor);
+      detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+      detail.setTypeface(regularFont != null ? regularFont : Typeface.DEFAULT);
+      textCol.addView(detail);
+
+      row.addView(textCol, new LinearLayout.LayoutParams(0, -2, 1f));
+
+      final Switch sw = new Switch(activity);
+      sw.setChecked(sp.getBoolean(prefKey, true));
+      sw.setOnCheckedChangeListener(
+          (buttonView, isChecked) -> {
+            sp.edit().putBoolean(prefKey, isChecked).apply();
+          });
+      row.addView(sw);
+      row.setOnClickListener(v -> sw.setChecked(!sw.isChecked()));
+
+      LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+      rowLp.bottomMargin = dp(activity, 10);
+      sheet.addView(row, rowLp);
+    }
+
+    TextView done = new TextView(activity);
+    done.setText("Done");
+    done.setTextColor(onAccentColor);
+    done.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+    done.setTypeface(boldFont != null ? boldFont : Typeface.DEFAULT_BOLD);
+    done.setGravity(Gravity.CENTER);
+    GradientDrawable doneBg = new GradientDrawable();
+    doneBg.setColor(accentColor);
+    doneBg.setCornerRadius(dpf(activity, 24));
+    done.setBackground(doneBg);
+    done.setOnClickListener(v -> dialog.dismiss());
+    LinearLayout.LayoutParams doneLp = new LinearLayout.LayoutParams(-1, dp(activity, 48));
+    doneLp.topMargin = dp(activity, 6);
+    sheet.addView(done, doneLp);
+
+    dialog.setContentView(sheet);
+    if (dialog.getWindow() != null) {
+      dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+      dialog.getWindow().setLayout(
+          Math.round(activity.getResources().getDisplayMetrics().widthPixels * 0.90f),
+          ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+    dialog.show();
   }
 
   /**

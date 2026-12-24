@@ -107,6 +107,20 @@
     return v1
 .end method
 
+.method static overlayAllowed(Landroid/content/Context;Ljava/lang/String;)Z
+    .locals 1
+
+    invoke-static {p1}, Lapp/flux/phone/AppSource;->label(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-static {p0, v0}, Lapp/flux/phone/FluxCards;->overlayAllowed(Landroid/content/Context;Ljava/lang/String;)Z
+
+    move-result v0
+
+    return v0
+.end method
+
 .method static badge(Lapp/flux/phone/Base;Landroid/widget/ImageView;Ljava/lang/String;)V
     .locals 1
 
