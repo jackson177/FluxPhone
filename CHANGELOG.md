@@ -1,3 +1,14 @@
+# Flux Phone 2.23 → 2.24
+
+versionCode 34 → 35, versionName 2.23 → 2.24.
+
+## Fixes
+- **Car Bluetooth music keeps playing when answering on earpiece or speaker (`FluxCards.holdCallAudio`, `CallFocus`, `Line`, `Line$1`)**:
+  - Re-asserts `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE` (`USAGE_VOICE_COMMUNICATION`, `setWillPauseWhenDucked(true)`) and sends `KEYCODE_MEDIA_PAUSE` + `com.android.music.musicservicecommand` (`command=pause`) whenever a call is **added**, **answered (`STATE_ACTIVE`)**, or **routed to earpiece or phone speaker** (`onCallEndpointChanged` / `onCallAudioStateChanged`).
+  - Adds two short delayed follow-up checks (`+250 ms` and `+700 ms`, cancelled immediately when the call ends) to catch car head units and music players that resume A2DP after the SCO/earpiece transition.
+
+---
+
 # Flux Phone 2.22 → 2.23
 
 versionCode 33 → 34, versionName 2.22 → 2.23.

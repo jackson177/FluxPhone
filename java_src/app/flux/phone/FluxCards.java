@@ -4,6 +4,12 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ContentUris;
 import android.content.Context;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -78,7 +84,118 @@ public final class FluxCards {
   private static String[] lastQueryArabicTerms = new String[0];
   private static Runnable pendingSearch = null;
 
+  // Call audio focus & Bluetooth music-pause guard
+  private static AudioFocusRequest callFocusReq = null;
+  private static int callFocusGen = 0;
+  private static boolean callActive = false;
+  private static Runnable pendingPause1 = null;
+  private static Runnable pendingPause2 = null;
+
   private FluxCards() {}
+
+  /**
+   * Acquires exclusive transient voice-communication audio focus and pauses any active
+   * music playback (including car Bluetooth A2DP streams that keep playing when a call
+   * is answered or switched to earpiece/phone speaker).
+   */
+  public static synchronized void holdCallAudio(Context ctx, boolean forcePause) {
+    if (ctx == null) return;
+    final Context app = ctx.getApplicationContext();
+    callActive = true;
+    final int gen = ++callFocusGen;
+    cancelPendingPauses();
+
+    try {
+      AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+      if (am == null) return;
+
+      if (callFocusReq == null) {
+        AudioAttributes attrs =
+            new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build();
+        callFocusReq =
+            new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                .setAudioAttributes(attrs)
+                .setWillPauseWhenDucked(true)
+                .setAcceptsDelayedFocusGain(false)
+                .setOnAudioFocusChangeListener(focusChange -> {})
+                .build();
+      }
+      am.requestAudioFocus(callFocusReq);
+
+      if (forcePause || am.isMusicActive()) {
+        sendMediaPause(app, am);
+      }
+
+      // Guard against car BT head units / media players resuming A2DP right after routing changes.
+      pendingPause1 = () -> recheckMusicPause(app, gen);
+      pendingPause2 = () -> recheckMusicPause(app, gen);
+      MAIN.postDelayed(pendingPause1, 250L);
+      MAIN.postDelayed(pendingPause2, 700L);
+    } catch (Throwable ignored) {
+    }
+  }
+
+  private static synchronized void recheckMusicPause(Context app, int gen) {
+    if (!callActive || gen != callFocusGen) return;
+    try {
+      AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+      if (am != null && am.isMusicActive()) {
+        if (callFocusReq != null) {
+          am.requestAudioFocus(callFocusReq);
+        }
+        sendMediaPause(app, am);
+      }
+    } catch (Throwable ignored) {
+    }
+  }
+
+  private static void sendMediaPause(Context app, AudioManager am) {
+    try {
+      long now = SystemClock.uptimeMillis();
+      am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+      am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+    } catch (Throwable ignored) {
+    }
+    try {
+      Intent pause = new Intent("com.android.music.musicservicecommand");
+      pause.putExtra("command", "pause");
+      app.sendBroadcast(pause);
+    } catch (Throwable ignored) {
+    }
+  }
+
+  private static void cancelPendingPauses() {
+    if (pendingPause1 != null) {
+      MAIN.removeCallbacks(pendingPause1);
+      pendingPause1 = null;
+    }
+    if (pendingPause2 != null) {
+      MAIN.removeCallbacks(pendingPause2);
+      pendingPause2 = null;
+    }
+  }
+
+  public static synchronized void releaseCallAudio(Context ctx) {
+    callActive = false;
+    callFocusGen++;
+    cancelPendingPauses();
+    if (callFocusReq == null || ctx == null) {
+      callFocusReq = null;
+      return;
+    }
+    try {
+      AudioManager am =
+          (AudioManager) ctx.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+      if (am != null) {
+        am.abandonAudioFocusRequest(callFocusReq);
+      }
+    } catch (Throwable ignored) {
+    }
+    callFocusReq = null;
+  }
 
   /**
    * Coalesces rapid typing / deleting into a single refresh off the IME text-commit frame

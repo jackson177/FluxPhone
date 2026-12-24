@@ -1603,6 +1603,22 @@
     :cond_0
     if-eqz p1, :cond_2
 
+    invoke-virtual {p1}, Landroid/telecom/CallAudioState;->getRoute()I
+
+    move-result v0
+
+    const/4 v1, 0x1
+
+    if-eq v0, v1, :cond_pause_bt
+
+    const/16 v1, 0x8
+
+    if-ne v0, v1, :cond_skip_bt
+
+    :cond_pause_bt
+    invoke-static {p0}, Lapp/flux/phone/CallFocus;->check(Landroid/content/Context;)V
+
+    :cond_skip_bt
     iget-object v0, p0, Lapp/flux/phone/Line;->muted:Ljava/lang/Boolean;
 
     if-eqz v0, :cond_1
@@ -1657,11 +1673,29 @@
 .end method
 
 .method public onCallEndpointChanged(Landroid/telecom/CallEndpoint;)V
-    .locals 0
+    .locals 2
 
     .line 43
     iput-object p1, p0, Lapp/flux/phone/Line;->activeEndpoint:Ljava/lang/Object;
 
+    if-eqz p1, :cond_skip_ep
+
+    invoke-virtual {p1}, Landroid/telecom/CallEndpoint;->getEndpointType()I
+
+    move-result v0
+
+    const/4 v1, 0x1
+
+    if-eq v0, v1, :cond_pause_ep
+
+    const/4 v1, 0x4
+
+    if-ne v0, v1, :cond_skip_ep
+
+    :cond_pause_ep
+    invoke-static {p0}, Lapp/flux/phone/CallFocus;->check(Landroid/content/Context;)V
+
+    :cond_skip_ep
     .line 44
     sget-object p1, Lapp/flux/phone/Line;->ui:Lapp/flux/phone/Live;
 

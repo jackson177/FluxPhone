@@ -107,8 +107,17 @@
 .end method
 
 .method public onStateChanged(Landroid/telecom/Call;I)V
-    .locals 0
+    .locals 1
 
+    const/4 p1, 0x4
+
+    if-ne p2, p1, :cond_not_active
+
+    iget-object p1, p0, Lapp/flux/phone/Line$1;->this$0:Lapp/flux/phone/Line;
+
+    invoke-static {p1}, Lapp/flux/phone/CallFocus;->hold(Landroid/content/Context;)V
+
+    :cond_not_active
     .line 206
     iget-object p1, p0, Lapp/flux/phone/Line$1;->this$0:Lapp/flux/phone/Line;
 
