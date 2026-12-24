@@ -42,7 +42,7 @@
                 <data android:scheme="tel"/>
             </intent-filter>
         </activity>
-        <activity android:excludeFromRecents="true" android:exported="false" android:launchMode="singleTask" android:name=".AppPanel" android:showWhenLocked="true" android:taskAffinity="app.flux.phone.shared" android:turnScreenOn="true"/>
+        <activity android:excludeFromRecents="true" android:exported="true" android:launchMode="singleTask" android:name=".AppPanel" android:showWhenLocked="true" android:taskAffinity="app.flux.phone.shared" android:turnScreenOn="true"/>
         <service android:exported="false" android:label="Flux Connect" android:name=".AppAlerts" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService"/>

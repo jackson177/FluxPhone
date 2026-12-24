@@ -1,3 +1,12 @@
+# Flux Phone 2.26 → 2.27
+
+versionCode 37 → 38, versionName 2.26 → 2.27.
+
+## 3rd-party call bridge
+- **Exported `AppPanel` (`AndroidManifest.xml`)**: Allows the **Flux Calls Bridge** LSPosed module to redirect outgoing and active WhatsApp / Telegram / Instagram calls directly to Flux Phone's call screen overlay.
+
+---
+
 # Flux Phone 2.25 → 2.26
 
 versionCode 36 → 37, versionName 2.25 → 2.26.
