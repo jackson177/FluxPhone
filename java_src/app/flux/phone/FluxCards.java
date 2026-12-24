@@ -262,6 +262,35 @@ public final class FluxCards {
   }
 
   /**
+   * Places a callback into the originating 3rd-party app (WhatsApp / Telegram / Instagram)
+   * when Telecom's API 36 callback isn't available.
+   */
+  public static void openThirdPartyCallback(Context ctx, String pkg, String number) {
+    if (ctx == null || pkg == null || pkg.isEmpty()) return;
+    try {
+      if (pkg.contains("whatsapp") || pkg.equals("com.wupp.app")) {
+        String digits = number == null ? "" : extractDigits(number).replace("+", "");
+        if (!digits.isEmpty()) {
+          Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + digits));
+          i.setPackage(pkg);
+          i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+          try {
+            ctx.startActivity(i);
+            return;
+          } catch (Throwable ignored) {
+          }
+        }
+      }
+      Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+      if (launch != null) {
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(launch);
+      }
+    } catch (Throwable ignored) {
+    }
+  }
+
+  /**
    * Opens the "3rd party calls" bottom-sheet dialog allowing the user to enable or disable
    * the Flux Phone callscreen UI overlay individually for WhatsApp, Telegram, and Instagram.
    */

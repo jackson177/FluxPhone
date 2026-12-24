@@ -2531,14 +2531,6 @@
     :goto_12
     iget-object v0, p0, Lapp/flux/phone/Main$RowHolder;->call:Landroid/widget/TextView;
 
-    if-eqz v1, :cond_1b
-
-    goto :goto_13
-
-    :cond_1b
-    const-string v3, "\ue889"
-
-    :goto_13
     invoke-virtual {v0, v3}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
     .line 2571

@@ -1,3 +1,13 @@
+# Flux Phone 2.27 → 2.28
+
+versionCode 38 → 39, versionName 2.27 → 2.28.
+
+## 3rd-party call history
+- **Always show the Call button on 3rd-party call rows (`Main$RowHolder.smali`)**: WhatsApp, Telegram, and Instagram rows in Recents now always show the phone/call icon instead of the history icon on Android < 16.
+- **Direct 3rd-party callback fallback (`FluxCards.openThirdPartyCallback`, `Connect.callback`)**: Tapping the call button on a 3rd-party call row on Android < 16 now opens WhatsApp directly to the contact (or launches Telegram/Instagram) instead of failing with "unavailable".
+
+---
+
 # Flux Phone 2.26 → 2.27
 
 versionCode 37 → 38, versionName 2.26 → 2.27.

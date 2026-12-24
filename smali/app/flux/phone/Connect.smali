@@ -389,6 +389,12 @@
     .line 163
     :cond_8
     :goto_2
+    iget-object v0, p1, Lapp/flux/phone/Main$P;->app:Ljava/lang/String;
+
+    iget-object v1, p1, Lapp/flux/phone/Main$P;->num:Ljava/lang/String;
+
+    invoke-static {p0, v0, v1}, Lapp/flux/phone/FluxCards;->openThirdPartyCallback(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V
+
     return-void
 .end method
 
