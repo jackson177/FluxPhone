@@ -15,7 +15,6 @@ import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.os.SystemClock;
 import android.view.KeyEvent;
-import android.widget.Switch;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -346,14 +345,15 @@ public final class FluxCards {
 
       row.addView(textCol, new LinearLayout.LayoutParams(0, -2, 1f));
 
-      final Switch sw = new Switch(activity);
-      sw.setChecked(sp.getBoolean(prefKey, true));
-      sw.setOnCheckedChangeListener(
-          (buttonView, isChecked) -> {
-            sp.edit().putBoolean(prefKey, isChecked).apply();
+      final Md3eSwitch sw =
+          new Md3eSwitch(activity, sp.getBoolean(prefKey, true), accentColor, onAccentColor, dimColor, cardColor);
+      sw.setOnToggle(isChecked -> sp.edit().putBoolean(prefKey, isChecked).apply());
+      row.addView(sw, new LinearLayout.LayoutParams(dp(activity, 56), dp(activity, 34)));
+      row.setOnClickListener(
+          v -> {
+            v.performHapticFeedback(3);
+            sw.toggle();
           });
-      row.addView(sw);
-      row.setOnClickListener(v -> sw.setChecked(!sw.isChecked()));
 
       LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
       rowLp.bottomMargin = dp(activity, 10);
@@ -383,6 +383,134 @@ public final class FluxCards {
           ViewGroup.LayoutParams.WRAP_CONTENT);
     }
     dialog.show();
+  }
+
+  /**
+   * Custom Material 3 Expressive toggle switch matching the rest of Flux Suite:
+   *  - Pill track with smooth color transition and outline when off
+   *  - Morphing circular thumb (wider during transition, larger with check icon when on)
+   *  - Smooth emphasized-decelerate animation with zero overshoot jitter
+   */
+  private static final class Md3eSwitch extends View {
+    interface OnToggle {
+      void onChange(boolean checked);
+    }
+
+    private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF trackRect = new RectF();
+    private final RectF thumbRect = new RectF();
+    private final Path checkPath = new Path();
+    private final int onTrack;
+    private final int onThumb;
+    private final int offThumb;
+    private final int offTrack;
+    private boolean checked;
+    private float progress;
+    private ValueAnimator anim;
+    private OnToggle listener;
+
+    Md3eSwitch(
+        Context ctx,
+        boolean initial,
+        int accentColor,
+        int onAccentColor,
+        int dimColor,
+        int cardColor) {
+      super(ctx);
+      this.checked = initial;
+      this.progress = initial ? 1f : 0f;
+      this.onTrack = accentColor;
+      this.onThumb = onAccentColor;
+      this.offThumb = dimColor;
+      this.offTrack = blendColor(cardColor, 0xFF000000, 0.14f);
+
+      trackPaint.setStyle(Paint.Style.FILL);
+      strokePaint.setStyle(Paint.Style.STROKE);
+      strokePaint.setStrokeWidth(dpf(ctx, 1.8f));
+      thumbPaint.setStyle(Paint.Style.FILL);
+      iconPaint.setStyle(Paint.Style.STROKE);
+      iconPaint.setStrokeWidth(dpf(ctx, 2.1f));
+      iconPaint.setStrokeCap(Paint.Cap.ROUND);
+      iconPaint.setStrokeJoin(Paint.Join.ROUND);
+
+      setClickable(true);
+      setFocusable(true);
+      setOnClickListener(
+          v -> {
+            v.performHapticFeedback(3);
+            toggle();
+          });
+    }
+
+    void setOnToggle(OnToggle l) {
+      this.listener = l;
+    }
+
+    void toggle() {
+      checked = !checked;
+      if (listener != null) listener.onChange(checked);
+      if (anim != null) anim.cancel();
+      anim = ValueAnimator.ofFloat(progress, checked ? 1f : 0f);
+      anim.setDuration(220L);
+      anim.setInterpolator(SMOOTH_DECEL);
+      anim.addUpdateListener(
+          a -> {
+            progress = (Float) a.getAnimatedValue();
+            invalidate();
+          });
+      anim.start();
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+      float w = getWidth();
+      float h = getHeight();
+      if (w <= 0f || h <= 0f) return;
+
+      float halfStroke = strokePaint.getStrokeWidth() * 0.5f;
+      float trackH = Math.min(h, dpf(getContext(), 32f));
+      float top = (h - trackH) * 0.5f;
+      trackRect.set(halfStroke, top + halfStroke, w - halfStroke, top + trackH - halfStroke);
+      float tr = trackH * 0.5f;
+
+      trackPaint.setColor(blendColor(offTrack, onTrack, progress));
+      canvas.drawRoundRect(trackRect, tr, tr, trackPaint);
+
+      int strokeColor = blendColor(offThumb, Color.TRANSPARENT, progress);
+      if (Color.alpha(strokeColor) > 2) {
+        strokePaint.setColor(strokeColor);
+        canvas.drawRoundRect(trackRect, tr, tr, strokePaint);
+      }
+
+      // MD3E thumb morph: 18 dp off -> 24 dp on, gently elongated mid-transition
+      float midStretch = (float) Math.sin(progress * Math.PI) * dpf(getContext(), 4f);
+      float thumbD = dpf(getContext(), 16f + 8f * progress);
+      float thumbW = thumbD + midStretch;
+      float leftPad = dpf(getContext(), 8f) - dpf(getContext(), 4f) * progress;
+      float minCx = leftPad + dpf(getContext(), 8f);
+      float maxCx = w - dpf(getContext(), 4f) - dpf(getContext(), 12f);
+      float cx = minCx + (maxCx - minCx) * progress;
+      float cy = h * 0.5f;
+
+      thumbRect.set(cx - thumbW * 0.5f, cy - thumbD * 0.5f, cx + thumbW * 0.5f, cy + thumbD * 0.5f);
+      thumbPaint.setColor(blendColor(offThumb, onThumb, progress));
+      canvas.drawRoundRect(thumbRect, thumbD * 0.5f, thumbD * 0.5f, thumbPaint);
+
+      if (progress > 0.45f) {
+        float alpha = Math.min(1f, (progress - 0.45f) / 0.55f);
+        int ic = onTrack;
+        iconPaint.setColor(Color.argb(Math.round(alpha * 255f), Color.red(ic), Color.green(ic), Color.blue(ic)));
+        float s = dpf(getContext(), 5.5f) * (0.75f + 0.25f * alpha);
+        checkPath.reset();
+        checkPath.moveTo(cx - s * 0.9f, cy + s * 0.05f);
+        checkPath.lineTo(cx - s * 0.2f, cy + s * 0.72f);
+        checkPath.lineTo(cx + s * 0.95f, cy - s * 0.62f);
+        canvas.drawPath(checkPath, iconPaint);
+      }
+    }
   }
 
   /**

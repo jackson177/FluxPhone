@@ -1,3 +1,12 @@
+# Flux Phone 2.25 → 2.26
+
+versionCode 36 → 37, versionName 2.25 → 2.26.
+
+## UI polish
+- **MD3E Expressive switches in "3rd party calls" (`FluxCards.Md3eSwitch`)**: Replaced the stock Android `Switch` widgets with custom animated Material 3 Expressive pill switches (outline-to-filled track transition, morphing/stretching thumb, animated checkmark glyph, and haptic feedback).
+
+---
+
 # Flux Phone 2.24 → 2.25
 
 versionCode 35 → 36, versionName 2.24 → 2.25.
