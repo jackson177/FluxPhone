@@ -1468,6 +1468,12 @@
 
     if-eqz v0, :cond_4
 
+    invoke-static {p0}, Lapp/flux/phone/FluxCards;->useFullScreenForCall(Landroid/content/Context;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_4
+
     .line 166
     invoke-virtual {v5, v3, v2}, Landroid/app/Notification$Builder;->setFullScreenIntent(Landroid/app/PendingIntent;Z)Landroid/app/Notification$Builder;
 

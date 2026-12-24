@@ -261,10 +261,22 @@ public final class FluxCards {
     return sp.getBoolean(key, true);
   }
 
-  public static boolean fullScreenWhenUnlocked(Context ctx) {
-    if (ctx == null) return false;
-    return ctx.getSharedPreferences("phone", Context.MODE_PRIVATE)
-        .getBoolean("fullScreenUnlocked", false);
+  public static boolean useFullScreenForCall(Context ctx) {
+    if (ctx == null) return true;
+    boolean compact =
+        ctx.getSharedPreferences("phone", Context.MODE_PRIVATE).getBoolean("compact", true);
+    if (!compact) return true;
+    try {
+      android.app.KeyguardManager km =
+          (android.app.KeyguardManager) ctx.getSystemService(Context.KEYGUARD_SERVICE);
+      android.os.PowerManager pm =
+          (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+      boolean locked = km != null && km.isKeyguardLocked();
+      boolean interactive = pm == null || pm.isInteractive();
+      return locked || !interactive;
+    } catch (Throwable ignored) {
+      return true;
+    }
   }
 
   /**
@@ -344,8 +356,7 @@ public final class FluxCards {
     String[][] apps = {
       {"WhatsApp", "overlay.WhatsApp", "WhatsApp & WhatsApp Business"},
       {"Telegram", "overlay.Telegram", "Telegram & Telegram X"},
-      {"Instagram", "overlay.Instagram", "Instagram & Instagram Lite"},
-      {"Fullscreen when unlocked", "fullScreenUnlocked", "Off shows popup notification while unlocked"}
+      {"Instagram", "overlay.Instagram", "Instagram & Instagram Lite"}
     };
 
     for (int i = 0; i < apps.length; i++) {
@@ -384,7 +395,7 @@ public final class FluxCards {
       final Md3eSwitch sw =
           new Md3eSwitch(
               activity,
-              sp.getBoolean(prefKey, !"fullScreenUnlocked".equals(prefKey)),
+              sp.getBoolean(prefKey, true),
               accentColor,
               onAccentColor,
               dimColor,

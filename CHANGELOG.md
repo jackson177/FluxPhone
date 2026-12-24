@@ -1,3 +1,14 @@
+# Flux Phone 2.29 → 2.30
+
+versionCode 40 → 41, versionName 2.29 → 2.30.
+
+## Incoming calls
+- **Unified "Pop up when unlocked" for ALL calls (`FluxCards.useFullScreenForCall`, `AppAlerts.publish`, `Line.smali`)**:
+  - Removed the duplicate switch from **3rd party calls**.
+  - **Menu → Incoming calls → Pop up when unlocked** (`compact`) now controls **both cellular calls and 3rd-party calls (WhatsApp / Telegram / Instagram)** — ON shows a pop-up notification when unlocked, OFF shows fullscreen even while unlocked.
+
+---
+
 # Flux Phone 2.28 → 2.29
 
 versionCode 39 → 40, versionName 2.28 → 2.29.

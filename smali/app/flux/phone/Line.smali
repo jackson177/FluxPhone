@@ -2484,14 +2484,6 @@
     invoke-static {v3, v2, v0, v5, v6}, Lapp/flux/phone/CallAlerts;->fullscreen(ZZZZI)Z
 
     move-result v0
-
-    if-nez v0, :cond_fs_yes
-
-    invoke-static/range {p0 .. p0}, Lapp/flux/phone/FluxCards;->fullScreenWhenUnlocked(Landroid/content/Context;)Z
-
-    move-result v0
-
-    :cond_fs_yes
     :try_end_3
     .catch Ljava/lang/RuntimeException; {:try_start_3 .. :try_end_3} :catch_0
 
