@@ -22994,7 +22994,7 @@
 
     iget v3, p0, Lapp/flux/phone/Main;->DIM:I
 
-    const-string v4, "Flux Phone   \u00b7   2.33"
+    const-string v4, "Flux Phone   \u00b7   2.34"
 
     invoke-virtual {p0, v4, v2, v3}, Lapp/flux/phone/Main;->txt(Ljava/lang/String;II)Landroid/widget/TextView;
 

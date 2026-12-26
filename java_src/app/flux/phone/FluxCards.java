@@ -1454,6 +1454,10 @@ public final class FluxCards {
     private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path shapePath = new Path();
     private final Path phonePath = new Path();
+    private final Path signal = new Path();
+    private final Paint signalPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float haloRadius;
     private final int shapeKind;
     private int tintColor;
 
@@ -1482,7 +1486,12 @@ public final class FluxCards {
 
     private void applyColor() {
       bgPaint.setColor(tintColor);
-      iconPaint.setColor(isLight(tintColor) ? 0xFF131619 : Color.WHITE);
+      // A dark ink center keeps the receiver legible on bright photo colors.
+      halo.setColor(blendColor(0xff13151b, tintColor, .16f));
+      iconPaint.setColor(Color.WHITE);
+      signalPaint.setColor(blendColor(tintColor, Color.WHITE, .54f));
+      signalPaint.setStyle(Paint.Style.STROKE);
+      signalPaint.setStrokeCap(Paint.Cap.ROUND);
     }
 
     @Override
@@ -1499,8 +1508,10 @@ public final class FluxCards {
       float r = Math.min(w, h) * 0.45f;
 
       switch (shapeKind) {
-        case 0: // 10-lobe scalloped cookie
-          buildScallop(cx, cy, r, 10, 0.078);
+        case 0: // Pair of opposing rounded petals
+          float wide = r * 1.06f, tight = r * .36f;
+          shapePath.addRoundRect(new RectF(cx-wide,cy-wide,cx+wide,cy+wide),
+              new float[]{wide,wide,tight,tight,wide,wide,tight,tight},Path.Direction.CW);
           break;
         case 1: // 4-leaf clover / Cookie 4
           buildScallop(cx, cy, r * 0.99f, 4, 0.115);
@@ -1515,7 +1526,7 @@ public final class FluxCards {
           buildScallop(cx, cy, r * 1.01f, 12, 0.055);
           break;
         case 5: // Rotated Gem / soft diamond
-          buildSuperellipse(cx, cy, r * 0.98f, 3.2, Math.PI / 4.0);
+          buildSuperellipse(cx, cy, r * 0.91f, 3.2, Math.PI / 4.0);
           break;
         case 6: // 5-lobe blossom
         default:
@@ -1564,35 +1575,42 @@ public final class FluxCards {
 
     private void buildPhonePath(int w, int h) {
       phonePath.reset();
-      phonePath.moveTo(19.23f, 15.26f);
-      phonePath.lineTo(16.69f, 14.97f);
-      phonePath.cubicTo(16.08f, 14.90f, 15.48f, 15.11f, 15.05f, 15.54f);
-      phonePath.lineTo(13.21f, 17.38f);
-      phonePath.cubicTo(10.38f, 15.94f, 8.06f, 13.63f, 6.62f, 10.79f);
-      phonePath.lineTo(8.47f, 8.94f);
-      phonePath.cubicTo(8.90f, 8.51f, 9.11f, 7.91f, 9.04f, 7.30f);
-      phonePath.lineTo(8.75f, 4.78f);
-      phonePath.cubicTo(8.63f, 3.77f, 7.78f, 3.01f, 6.76f, 3.01f);
-      phonePath.lineTo(5.03f, 3.01f);
-      phonePath.cubicTo(3.90f, 3.01f, 2.96f, 3.95f, 3.03f, 5.08f);
-      phonePath.cubicTo(3.56f, 13.62f, 10.39f, 20.44f, 18.92f, 20.97f);
-      phonePath.cubicTo(20.05f, 21.04f, 20.99f, 20.10f, 20.99f, 18.97f);
-      phonePath.lineTo(20.99f, 17.24f);
-      phonePath.cubicTo(21.00f, 16.23f, 20.24f, 15.38f, 19.23f, 15.26f);
+      signal.reset();
+      // Rounded ear and mouth pieces joined by a curved diagonal grip.
+      phonePath.moveTo(3, 4);
+      phonePath.cubicTo(4, 2.6f, 6.8f, 1.6f, 8, 3.1f);
+      phonePath.lineTo(10.2f, 6.5f);
+      phonePath.quadTo(11.1f, 8, 9.7f, 9.2f);
+      phonePath.lineTo(8.5f, 10.3f);
+      phonePath.quadTo(10.3f, 14, 13.9f, 15.6f);
+      phonePath.lineTo(15.1f, 14.2f);
+      phonePath.quadTo(16.3f, 12.9f, 17.8f, 13.9f);
+      phonePath.lineTo(21, 16.1f);
+      phonePath.cubicTo(23.5f, 18.2f, 20, 22.4f, 17.3f, 21.7f);
+      phonePath.cubicTo(10.1f, 20.3f, 3.5f, 13.6f, 2.3f, 6.9f);
+      phonePath.quadTo(2, 5.1f, 3, 4);
       phonePath.close();
-
-      float targetSize = Math.min(w, h) * 0.51f;
-      float scale = targetSize / 24f;
+      signal.moveTo(14.1f, 7);
+      signal.quadTo(16.7f, 7.4f, 17.1f, 10);
+      signal.moveTo(14, 2.7f);
+      signal.quadTo(20.3f, 3.6f, 21.3f, 10);
+      float side = Math.min(w,h);
+      haloRadius = side * .339f;
+      float size = side * .535f;
       Matrix m = new Matrix();
-      m.postScale(scale, scale);
-      m.postTranslate((w - targetSize) * 0.5f, (h - targetSize) * 0.5f);
+      m.setScale(size/24f, size/24f);
+      m.postTranslate((w-size)/2f, (h-size)/2f);
       phonePath.transform(m);
+      signal.transform(m);
+      signalPaint.setStrokeWidth(size * .096f);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
       canvas.drawPath(shapePath, bgPaint);
+      canvas.drawCircle(getWidth()/2f,getHeight()/2f,haloRadius,halo);
       canvas.drawPath(phonePath, iconPaint);
+      canvas.drawPath(signal, signalPaint);
     }
   }
 

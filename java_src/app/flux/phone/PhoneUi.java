@@ -67,7 +67,10 @@ final class PhoneUi {
         layout.topMargin=Math.max(0,-((ViewGroup.MarginLayoutParams)host.head.getLayoutParams()).bottomMargin);
         frame.addView(menu,0,layout);
         menu.post(()->{if(menu==page)menu.scrollTo(0,menuY);});
-        enter(menu,1);
+        if(ValueAnimator.areAnimatorsEnabled()){
+            menu.setAlpha(.55f);
+            menu.animate().alpha(1).setDuration(host.ms(180)).setInterpolator(ease).start();
+        }
     }
     private void leave(){
         if(page==null)return;
@@ -84,14 +87,6 @@ final class PhoneUi {
         if(ui.page==null)h.menu();
         return true;
     }
-    private void enter(View view,int direction){
-        view.animate().cancel();
-        if(!ValueAnimator.areAnimatorsEnabled()||host.ms(250)<=1){
-            view.setTranslationX(0);view.setAlpha(1);return;
-        }
-        view.setTranslationX(direction*host.d(18));view.setAlpha(.42f);
-        view.animate().translationX(0).alpha(1).setDuration(host.ms(260)).setInterpolator(ease).start();
-    }
     static void bind(Main h,String order,int[] filled,int[] outline){
         of(h).bind(order,filled,outline);
     }
@@ -100,6 +95,9 @@ final class PhoneUi {
     }
     private void bind(String ids,int[] active,int[] normal){
         if(slide!=null)slide.cancel();
+        // Main.fadeList owns the list animator. Never translate shared content
+        // here: canceling a ViewPropertyAnimator leaves its current X in place.
+        host.list.setTranslationX(0f);
         if(host.tab!=MENU)leave();
         int target=ids.indexOf((char)('0'+host.tab));
         if(!ids.equals(order)||position<0)position=target;
@@ -127,7 +125,7 @@ final class PhoneUi {
         if(target<0||position<0||position==target||!ValueAnimator.areAnimatorsEnabled()){
             move(target);return;
         }
-        if(host.tab!=MENU)enter(host.list,target>position?1:-1);
+
         move(position);
         slide=ValueAnimator.ofFloat(position,target);
         slide.setDuration(host.ms(host.prefs.getBoolean("slowPill",false)?445:305));
