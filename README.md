@@ -1,12 +1,14 @@
 <h1 align="center">Flux Phone</h1>
 <p align="center">An Android dialer with favorite contacts, call history, a keypad and call statistics.</p>
 <p align="center">
-  <a href="https://github.com/jackson177/FluxPhone/releases/download/v2.33/FluxPhone.apk"><strong>Download Flux Phone 2.33</strong></a> ·
-  <a href="https://github.com/jackson177/FluxPhone/releases/tag/v2.33">Release notes and checksum</a> ·
+  <a href="https://github.com/jackson177/FluxPhone/releases/download/v2.34/FluxPhone.apk"><strong>Download Flux Phone 2.34</strong></a> ·
+  <a href="https://github.com/jackson177/FluxPhone/releases/tag/v2.34">Release notes and checksum</a> ·
   <a href="https://github.com/jackson177/FluxPhone/issues">Report an issue</a>
 </p>
 
-## New in 2.33
+## New in 2.34
+
+Switching between Recents, Recordings and Contacts keeps the list centered. Favorite cards now have two-tone ringing handset icons with photo-colored frames.
 
 **Menu is a full tab.** Switch to Contacts or Recents without closing a sheet. Return to Menu to pick up where you left off. The three-line icon fills as the selection pill reaches it.
 

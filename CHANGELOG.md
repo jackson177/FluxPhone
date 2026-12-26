@@ -1,3 +1,10 @@
+## Flux Phone 2.34
+
+- **Stable tabs.** Recents, Recordings and Contacts now fade in without sliding sideways. Switching tabs quickly can no longer leave the list shifted to one side. The navigation pill still moves.
+- **New favorite call buttons.** A rounded white receiver and two ringing arcs sit on a dark center. Each contact’s color frames the button, starting with a two-petal shape. The button springs into place when you swipe between favorites.
+
+---
+
 # Flux Phone 2.32 → 2.33
 
 Version code 44 · Android 12+
