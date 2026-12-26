@@ -188,6 +188,8 @@
 
 .field tab:I
 
+.field phoneUi:Lapp/flux/phone/PhoneUi;
+
 .field top:Landroid/widget/LinearLayout;
 
 .field unlocked:Z
@@ -16935,17 +16937,6 @@
 
     .line 796
     :cond_3
-    const/4 p2, 0x3
-
-    if-ne p1, p2, :cond_4
-
-    .line 797
-    invoke-virtual {p0}, Lapp/flux/phone/Main;->menu()V
-
-    .line 798
-    return-void
-
-    .line 800
     :cond_4
     iget p2, p0, Lapp/flux/phone/Main;->tab:I
 
@@ -23003,7 +22994,7 @@
 
     iget v3, p0, Lapp/flux/phone/Main;->DIM:I
 
-    const-string v4, "Flux Phone   \u00b7   2.8"
+    const-string v4, "Flux Phone   \u00b7   2.33"
 
     invoke-virtual {p0, v4, v2, v3}, Lapp/flux/phone/Main;->txt(Ljava/lang/String;II)Landroid/widget/TextView;
 
@@ -23016,7 +23007,9 @@
     invoke-virtual {p0, v1, v2, v3, v4}, Lapp/flux/phone/Main;->put(Landroid/widget/LinearLayout;Landroid/view/View;II)Landroid/view/View;
 
     .line 3405
-    invoke-virtual {v0}, Lapp/flux/phone/Main$Sheet;->show()V
+    iget-object v1, v0, Lapp/flux/phone/Main$Sheet;->body:Landroid/widget/LinearLayout;
+
+    invoke-static {p0, v1}, Lapp/flux/phone/PhoneUi;->mount(Lapp/flux/phone/Main;Landroid/widget/LinearLayout;)V
 
     .line 3406
     return-void
@@ -23472,6 +23465,8 @@
     if-lt v7, v8, :cond_0
 
     .line 814
+    invoke-static {v0, v2, v4, v6}, Lapp/flux/phone/PhoneUi;->bind(Lapp/flux/phone/Main;Ljava/lang/String;[I[I)V
+
     return-void
 
     .line 749
@@ -23552,7 +23547,7 @@
 
     if-ne v8, v10, :cond_2
 
-    invoke-virtual {v0, v13}, Lapp/flux/phone/Main;->reveal(Landroid/view/View;)V
+    nop
 
     goto :goto_1
 
@@ -24657,14 +24652,14 @@
 
     move-result-object v3
 
-    const/16 v5, 0x2e
+    const/16 v5, 0x26
 
     invoke-virtual {p0, v0, v3, v5, v5}, Lapp/flux/phone/Main;->put(Landroid/widget/LinearLayout;Landroid/view/View;II)Landroid/view/View;
 
     .line 465
     iget-object v0, p0, Lapp/flux/phone/Main;->head:Landroid/widget/LinearLayout;
 
-    const/16 v3, 0xc
+    const/16 v3, 0x9
 
     invoke-virtual {p0, v0, v3}, Lapp/flux/phone/Main;->gap(Landroid/widget/LinearLayout;I)V
 
@@ -28700,6 +28695,13 @@
     .line 1999
     move-object/from16 v0, p0
 
+    invoke-static {v0}, Lapp/flux/phone/PhoneUi;->menuActive(Lapp/flux/phone/Main;)Z
+    move-result v1
+    if-eqz v1, :phone_content
+    return-void
+
+    :phone_content
+
     iget-object v1, v0, Lapp/flux/phone/Main;->expanded:Lapp/flux/phone/Main$P;
 
     const/4 v2, 0x0
@@ -31277,6 +31279,15 @@
 .method searchMode(Z)V
     .locals 5
 
+    if-eqz p1, :continue_search
+    iget v0, p0, Lapp/flux/phone/Main;->tab:I
+    const/4 v1, 0x3
+    if-ne v0, v1, :continue_search
+    const/4 v0, 0x0
+    iput v0, p0, Lapp/flux/phone/Main;->tab:I
+    invoke-virtual {p0, v0}, Lapp/flux/phone/Main;->navbar(I)V
+    :continue_search
+
     .line 399
     iget-boolean v0, p0, Lapp/flux/phone/Main;->searching:Z
 
@@ -31962,7 +31973,11 @@
     .line 728
     iget-object p1, p0, Lapp/flux/phone/Main;->anim:Landroid/animation/ValueAnimator;
 
-    const/16 v1, 0xf0
+    const/16 v1, 0xd2
+    iget-boolean v2, p0, Lapp/flux/phone/Main;->compact:Z
+    if-nez v2, :resize_speed
+    const/16 v1, 0xa0
+    :resize_speed
 
     invoke-virtual {p0, v1}, Lapp/flux/phone/Main;->ms(I)I
 

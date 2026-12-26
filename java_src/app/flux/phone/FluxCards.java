@@ -966,7 +966,7 @@ public final class FluxCards {
       callBtn.setOnClickListener(
           v -> {
             v.performHapticFeedback(3);
-            pressPulse(v);
+            spring(v, false);
             if (onCall != null) onCall.run();
           });
       FrameLayout.LayoutParams bp =
@@ -1301,7 +1301,7 @@ public final class FluxCards {
         e.overlay.setAlpha(alpha);
         e.topScrim.setAlpha(alpha);
         e.botScrim.setAlpha(alpha);
-        e.callBtn.setEnabled(alpha > 0.35f);
+        e.callBtn.setEnabled(i == currentIndex && alpha > 0.85f);
 
         // Smooth continuous gap with NO threshold cliff (fixes the 3rd-card jump!)
         float gapAfter = 0f;
@@ -1322,6 +1322,13 @@ public final class FluxCards {
 
     void smoothSelect(int target) {
       int clamped = Math.max(0, Math.min(entries.length - 1, target));
+      if (clamped != currentIndex) {
+        View button = entries[clamped].callBtn;
+        button.setScaleX(.76f);
+        button.setScaleY(.76f);
+        button.setRotation(-21f);
+        spring(button, false);
+      }
       currentIndex = clamped;
       if (animator != null) {
         animator.cancel();
@@ -1330,7 +1337,7 @@ public final class FluxCards {
       float delta = Math.abs(clamped - start);
       long dur = Math.max(200L, Math.min(340L, Math.round(230f + delta * 100f)));
       animator = ValueAnimator.ofFloat(start, clamped);
-      animator.setDuration(dur);
+      animator.setDuration(duration(this, (int) dur));
       animator.setInterpolator(SMOOTH_DECEL);
       animator.addUpdateListener(
           a -> {
@@ -1415,9 +1422,12 @@ public final class FluxCards {
 
         float moved = position - dragStartPos;
         int target = currentIndex;
-        if (vx < -400f || moved > 0.16f) {
+        float threshold = dpf(getContext(), 350);
+        if (action == MotionEvent.ACTION_CANCEL) {
+          target = currentIndex;
+        } else if (vx < -threshold || (Math.abs(vx) < threshold && moved > 0.20f)) {
           target = Math.min(entries.length - 1, currentIndex + 1);
-        } else if (vx > 400f || moved < -0.16f) {
+        } else if (vx > threshold || moved < -0.20f) {
           target = Math.max(0, currentIndex - 1);
         } else {
           target = Math.max(0, Math.min(entries.length - 1, Math.round(position)));
@@ -1449,6 +1459,12 @@ public final class FluxCards {
 
     Md3eCallButton(Context ctx, int initialTint, int shapeKind) {
       super(ctx);
+      setOnTouchListener((v,event) -> {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) spring(v,true);
+        else if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) spring(v,false);
+        return false;
+      });
       this.tintColor = initialTint;
       this.shapeKind = shapeKind % SHAPE_COUNT;
       bgPaint.setStyle(Paint.Style.FILL);
@@ -1483,8 +1499,8 @@ public final class FluxCards {
       float r = Math.min(w, h) * 0.45f;
 
       switch (shapeKind) {
-        case 0: // 8-lobe scalloped cookie
-          buildScallop(cx, cy, r, 8, 0.065);
+        case 0: // 10-lobe scalloped cookie
+          buildScallop(cx, cy, r, 10, 0.078);
           break;
         case 1: // 4-leaf clover / Cookie 4
           buildScallop(cx, cy, r * 0.99f, 4, 0.115);
@@ -1565,7 +1581,7 @@ public final class FluxCards {
       phonePath.cubicTo(21.00f, 16.23f, 20.24f, 15.38f, 19.23f, 15.26f);
       phonePath.close();
 
-      float targetSize = Math.min(w, h) * 0.42f;
+      float targetSize = Math.min(w, h) * 0.51f;
       float scale = targetSize / 24f;
       Matrix m = new Matrix();
       m.postScale(scale, scale);
@@ -1657,6 +1673,12 @@ public final class FluxCards {
       seg.addView(tvLbl);
 
       // No weight mutation / re-paint on click -> ZERO flicker when opening Statistics
+      seg.setOnTouchListener((v,event) -> {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP)
+          spring(v,action == MotionEvent.ACTION_DOWN);
+        return false;
+      });
       seg.setOnClickListener(
           v -> {
             v.performHapticFeedback(3);
@@ -1715,16 +1737,24 @@ public final class FluxCards {
     return seconds + "s";
   }
 
-  private static void pressPulse(View v) {
+  private static int duration(View v, int ms) {
+    if (!ValueAnimator.areAnimatorsEnabled()) return 0;
+    Context ctx = v.getContext();
+    return ctx instanceof Main ? ((Main) ctx).ms(ms) : ms;
+  }
+
+  private static void spring(View v, boolean pressed) {
     v.animate().cancel();
-    v.setScaleX(0.93f);
-    v.setScaleY(0.93f);
-    v.animate()
-        .scaleX(1f)
-        .scaleY(1f)
-        .setDuration(180)
-        .setInterpolator(new DecelerateInterpolator())
-        .start();
+    boolean dial = v instanceof Md3eCallButton;
+    float scale = pressed ? (dial ? .83f : .95f) : 1f;
+    float tilt = pressed && dial ? -12f : 0;
+    int ms = duration(v, pressed ? 90 : 395);
+    if (ms <= 1) {
+      v.setScaleX(1); v.setScaleY(1); v.setRotation(0); return;
+    }
+    v.animate().scaleX(scale).scaleY(scale).rotation(tilt)
+        .setInterpolator(pressed ? SMOOTH_DECEL : new android.view.animation.OvershootInterpolator(2.15f))
+        .setDuration(ms).start();
   }
 
   private static void loadCoverAsync(
