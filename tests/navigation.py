@@ -32,7 +32,29 @@ def frame(name):
     data=base64.b64encode(jpg).decode()
     for i in range(0,len(data),2800):print('screen-'+name,data[i:i+2800])
 
+# Synthetic fixtures on a disposable emulator. Keep these outside the APK.
+def examples():
+    if not adb('get-serialno').startswith(b'emulator-'):
+        raise RuntimeError('Demo contacts require the emulator')
+    root='content://com.android.contacts/'
+    def insert(uri,*values):
+        args=['shell','content','insert','--uri',uri]
+        for v in values:args.extend(['--bind',v])
+        adb(*args)
+    for i,name in enumerate(['Maya','Leo','Noor','Alex','Lina','Sam']):
+        insert(root+'raw_contacts','starred:i:1','account_type:n:','account_name:n:')
+        raw=adb('shell','content','query','--uri',root+'raw_contacts','--projection','_id').decode()
+        ids=re.findall(r'_id=(\d+)',raw)
+        if not ids:break
+        rid='raw_contact_id:i:'+str(max(map(int,ids)))
+        insert(root+'data',rid,'mimetype:s:vnd.android.cursor.item/name','data2:s:'+name)
+        number='202555010'+str(i)
+        insert(root+'data',rid,'mimetype:s:vnd.android.cursor.item/phone_v2','data1:s:'+number,'data2:i:2')
+        insert('content://call_log/calls','number:s:'+number,'type:i:'+str(i%3+1),
+               'duration:i:'+str((i+1)*64 if i%3!=2 else 0),'date:l:'+str(int(time.time()*1000)-(i+1)*600000))
+
 try:
+    examples()
     adb('shell','am','start','-W','-n','app.flux.phone/.Main')
     time.sleep(3)
     nodes=screen()
@@ -40,6 +62,9 @@ try:
     nodes=tap(nodes,'Menu')
     assert find(nodes,'Appearance Studio') and find(nodes,'Recents')
     assert not find(nodes,'Keypad')
+    def bounds(name):
+        return list(map(int,re.findall(r'\d+',find(nodes,name)['bounds'])))
+    assert bounds('flux menu')[3] <= bounds('You and your phone')[1]
     frame('menu')
     nodes=tap(nodes,'Contacts')
     assert not find(nodes,'Appearance Studio')

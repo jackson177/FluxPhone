@@ -35,7 +35,13 @@ final class PhoneUi {
     private void title(String name){
         for(int i=0;i<host.head.getChildCount();i++){
             View v=host.head.getChildAt(i);
-            if(v instanceof TextView){((TextView)v).setText(name);break;}
+            if(v instanceof TextView){
+                TextView label=(TextView)v;
+                label.setText(name);
+                label.setTypeface(Typeface.create(label.getTypeface(),800,false));
+                label.setLetterSpacing(-.025f);
+                break;
+            }
         }
     }
     static void mount(Main h,LinearLayout body){of(h).attach(body);}
@@ -55,7 +61,11 @@ final class PhoneUi {
         menu.setClipToPadding(false);
         menu.setPadding(0,0,0,host.d(host.floating?112:24));
         menu.addView(body,new ScrollView.LayoutParams(-1,-2));
-        frame.addView(menu,0,new FrameLayout.LayoutParams(-1,-1));
+        // The collapsing header has a negative bottom margin. The list compensates
+        // with its own inset, so the independent Menu scroll view needs one too.
+        FrameLayout.LayoutParams layout=new FrameLayout.LayoutParams(-1,-1);
+        layout.topMargin=Math.max(0,-((ViewGroup.MarginLayoutParams)host.head.getLayoutParams()).bottomMargin);
+        frame.addView(menu,0,layout);
         menu.post(()->{if(menu==page)menu.scrollTo(0,menuY);});
         enter(menu,1);
     }
@@ -96,6 +106,7 @@ final class PhoneUi {
         order=ids;filled=active;outline=normal;
         LinearLayout bar=host.nav;
         if(pill.getCallback()==null){
+            title(host.tab==MENU?"flux menu":"flux phone");
             Drawable old=bar.getBackground();
             bar.setBackground(old==null?pill:new LayerDrawable(new Drawable[]{old,pill}));
         }
