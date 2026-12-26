@@ -94,8 +94,11 @@ public final class FluxCards {
   private static int callFocusGen = 0;
   private static boolean callActive = false;
   private static boolean didMuteMusic = false;
+  private static boolean pausedMusic = false;
+  private static String pausedMediaPkg = null;
   private static Runnable pendingPause1 = null;
   private static Runnable pendingPause2 = null;
+  private static Runnable pendingResume = null;
 
   private FluxCards() {}
 
@@ -111,6 +114,7 @@ public final class FluxCards {
     callActive = true;
     final int gen = ++callFocusGen;
     cancelPendingPauses();
+    cancelPendingResume();
 
     try {
       AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
@@ -162,6 +166,13 @@ public final class FluxCards {
             || ps.getState() == PlaybackState.STATE_PLAYING
             || ps.getState() == PlaybackState.STATE_BUFFERING
             || ps.getState() == PlaybackState.STATE_CONNECTING) {
+          if (ps != null && ps.getState() == PlaybackState.STATE_PLAYING) {
+            pausedMusic = true;
+            String pkg = mc.getPackageName();
+            if (pkg != null && !pkg.isEmpty()) {
+              pausedMediaPkg = pkg;
+            }
+          }
           mc.getTransportControls().pause();
         }
       }
@@ -194,6 +205,12 @@ public final class FluxCards {
 
   private static void sendMediaPause(Context app, AudioManager am) {
     try {
+      if (am.isMusicActive()) {
+        pausedMusic = true;
+      }
+    } catch (Throwable ignored) {
+    }
+    try {
       long now = SystemClock.uptimeMillis();
       am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
       am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
@@ -218,14 +235,79 @@ public final class FluxCards {
     }
   }
 
+  private static void cancelPendingResume() {
+    if (pendingResume != null) {
+      MAIN.removeCallbacks(pendingResume);
+      pendingResume = null;
+    }
+  }
+
+  private static synchronized void resumePausedMedia(Context app, String targetPkg) {
+    pendingResume = null;
+    if (callActive) return;
+    try {
+      AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+      if (am == null || am.isMusicActive()) return;
+
+      boolean resumedBySession = false;
+      try {
+        MediaSessionManager msm =
+            (MediaSessionManager) app.getSystemService(Context.MEDIA_SESSION_SERVICE);
+        if (msm != null) {
+          ComponentName listener = new ComponentName(app, "app.flux.phone.AppAlerts");
+          List<MediaController> controllers = msm.getActiveSessions(listener);
+          if (controllers != null) {
+            MediaController fallback = null;
+            for (int i = 0; i < controllers.size(); i++) {
+              MediaController mc = controllers.get(i);
+              if (mc == null) continue;
+              if (targetPkg != null && targetPkg.equals(mc.getPackageName())) {
+                mc.getTransportControls().play();
+                resumedBySession = true;
+                break;
+              }
+              if (fallback == null) {
+                fallback = mc;
+              }
+            }
+            if (!resumedBySession && fallback != null) {
+              fallback.getTransportControls().play();
+              resumedBySession = true;
+            }
+          }
+        }
+      } catch (Throwable ignored) {
+        // SecurityException if NotificationListenerService access isn't granted.
+      }
+
+      if (!resumedBySession) {
+        long now = SystemClock.uptimeMillis();
+        am.dispatchMediaKeyEvent(
+            new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0));
+        am.dispatchMediaKeyEvent(
+            new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0));
+        Intent play = new Intent("com.android.music.musicservicecommand");
+        play.putExtra("command", "play");
+        app.sendBroadcast(play);
+      }
+    } catch (Throwable ignored) {
+    }
+  }
+
   public static synchronized void releaseCallAudio(Context ctx) {
     callActive = false;
     callFocusGen++;
     cancelPendingPauses();
+    cancelPendingResume();
+    final boolean shouldResume = pausedMusic;
+    final String targetPkg = pausedMediaPkg;
+    pausedMusic = false;
+    pausedMediaPkg = null;
+
     if (ctx != null) {
+      final Context app = ctx.getApplicationContext();
       try {
-        AudioManager am =
-            (AudioManager) ctx.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+        AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         if (am != null) {
           if (didMuteMusic) {
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
@@ -236,6 +318,10 @@ public final class FluxCards {
           }
         }
       } catch (Throwable ignored) {
+      }
+      if (shouldResume) {
+        pendingResume = () -> resumePausedMedia(app, targetPkg);
+        MAIN.postDelayed(pendingResume, 600L);
       }
     }
     didMuteMusic = false;

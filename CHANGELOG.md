@@ -1,3 +1,15 @@
+# Flux Phone 2.31 → 2.32
+
+versionCode 42 → 43, versionName 2.31 → 2.32.
+
+## Bug fix
+- **Auto-resume music after call ends (`FluxCards.holdCallAudio`, `releaseCallAudio`, `resumePausedMedia`)**:
+  - Tracks the exact active `MediaController` package that was paused when a cellular call started (`pausedMusic` / `pausedMediaPkg`).
+  - After the call ends and audio focus is abandoned, waits `600 ms` (so car Bluetooth A2DP finishes re-routing from call mode back to media mode) and resumes playback via `MediaController.getTransportControls().play()`, falling back to `KEYCODE_MEDIA_PLAY` + `musicservicecommand` (`"play"`).
+  - Does nothing if no music was playing when the call started, and cancels the pending resume if a new call starts immediately.
+
+---
+
 # Flux Phone 2.30 → 2.31
 
 versionCode 41 → 42, versionName 2.30 → 2.31.
