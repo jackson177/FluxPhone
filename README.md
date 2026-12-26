@@ -17,12 +17,25 @@ Swipe through your favorites to see each contact’s call button spring into pla
 ## Screenshots
 
 <p align="center">
-  <a href="docs/screenshots/recents.jpg"><img src="docs/screenshots/recents.jpg" width="31%" alt="Recents with a swipeable favorite card and keypad"></a>
-  <a href="docs/screenshots/contacts.jpg"><img src="docs/screenshots/contacts.jpg" width="31%" alt="Contacts with alphabetical navigation"></a>
-  <a href="docs/screenshots/menu.jpg"><img src="docs/screenshots/menu.jpg" width="31%" alt="Menu tab with appearance and calling settings"></a>
+  <a href="docs/screenshots/recents.webp"><img src="docs/screenshots/recents.webp" width="31%" alt="Recent calls and favorite contacts"></a>
+  <a href="docs/screenshots/preview.webp"><img src="docs/screenshots/preview.webp" width="31%" alt="Incoming call preview with a shaped caller image"></a>
+  <a href="docs/screenshots/keypad.webp"><img src="docs/screenshots/keypad.webp" width="31%" alt="Keypad with a call button"></a>
 </p>
 
-Captured on an Android 14 emulator with fictional contacts and call history.
+<p align="center">
+  <a href="docs/screenshots/contacts.webp"><img src="docs/screenshots/contacts.webp" width="23%" alt="Contact search and alphabetical index"></a>
+  <a href="docs/screenshots/recordings.webp"><img src="docs/screenshots/recordings.webp" width="23%" alt="Call recordings"></a>
+  <a href="docs/screenshots/menu.webp"><img src="docs/screenshots/menu.webp" width="23%" alt="Menu tab"></a>
+  <a href="docs/screenshots/profile.webp"><img src="docs/screenshots/profile.webp" width="23%" alt="Profile card with private fields hidden"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/incoming.webp"><img src="docs/screenshots/incoming.webp" width="31%" alt="Caller photo shapes and answer gestures"></a>
+  <a href="docs/screenshots/tools.webp"><img src="docs/screenshots/tools.webp" width="31%" alt="In-call tools"></a>
+  <a href="docs/screenshots/ended.webp"><img src="docs/screenshots/ended.webp" width="31%" alt="Call summary and reminders"></a>
+</p>
+
+These device screenshots use sample names, avatars and call data to protect privacy.
 
 ## Getting started
 
