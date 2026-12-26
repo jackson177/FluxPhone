@@ -61,6 +61,16 @@ try:
     time.sleep(3)
     nodes=screen()
     aligned(nodes)
+    # Capture only the synthetic emulator's favorite button, without dialing.
+    import base64, shutil
+    targets=[n for n in nodes if n['content-desc'].startswith('Call ') and n['class']=='android.view.View']
+    print('Favorite controls',[(n['content-desc'],n['bounds']) for n in targets])
+    if targets and shutil.which('convert'):
+        l,t,r,b=map(int,re.findall(r'\d+',targets[0]['bounds']))
+        png=adb('exec-out','screencap','-p')
+        crop=subprocess.check_output(['convert','png:-','-crop',f'{r-l}x{b-t}+{l}+{t}','+repage','-strip','png:-'],input=png)
+        data=base64.b64encode(crop).decode()
+        for i in range(0,len(data),2600):print('icon-preview',data[i:i+2600])
     nodes=tap(nodes,'Menu')
     assert find(nodes,'Appearance Studio') and find(nodes,'Recents')
     assert not find(nodes,'Keypad')

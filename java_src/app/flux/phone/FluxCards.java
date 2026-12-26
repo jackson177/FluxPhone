@@ -966,7 +966,6 @@ public final class FluxCards {
       callBtn.setOnClickListener(
           v -> {
             v.performHapticFeedback(3);
-            spring(v, false);
             if (onCall != null) onCall.run();
           });
       FrameLayout.LayoutParams bp =
@@ -1445,7 +1444,7 @@ public final class FluxCards {
 
   /**
    * Expressive MD3E call button with a DIFFERENT silhouette per person,
-   * tinted from the contact photo, with a crisp Material 3 vector phone handset centered inside.
+   * tinted from the contact photo, with an outgoing call glyph.
    */
   private static final class Md3eCallButton extends View {
     static final int SHAPE_COUNT = 7;
@@ -1454,10 +1453,8 @@ public final class FluxCards {
     private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path shapePath = new Path();
     private final Path phonePath = new Path();
-    private final Path signal = new Path();
-    private final Paint signalPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private float haloRadius;
+    private final Path arrow = new Path();
+    private final Paint arrowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int shapeKind;
     private int tintColor;
 
@@ -1485,13 +1482,14 @@ public final class FluxCards {
     }
 
     private void applyColor() {
-      bgPaint.setColor(tintColor);
-      // A dark ink center keeps the receiver legible on bright photo colors.
-      halo.setColor(blendColor(0xff13151b, tintColor, .16f));
-      iconPaint.setColor(Color.WHITE);
-      signalPaint.setColor(blendColor(tintColor, Color.WHITE, .54f));
-      signalPaint.setStyle(Paint.Style.STROKE);
-      signalPaint.setStrokeCap(Paint.Cap.ROUND);
+      // A light surface and deep ink preserve contrast across cover hues.
+      bgPaint.setColor(blendColor(tintColor, Color.WHITE, .64f));
+      int ink = blendColor(0xff101318, tintColor, .18f);
+      iconPaint.setColor(ink);
+      arrowPaint.setColor(ink);
+      arrowPaint.setStyle(Paint.Style.STROKE);
+      arrowPaint.setStrokeCap(Paint.Cap.ROUND);
+      arrowPaint.setStrokeJoin(Paint.Join.ROUND);
     }
 
     @Override
@@ -1508,7 +1506,7 @@ public final class FluxCards {
       float r = Math.min(w, h) * 0.45f;
 
       switch (shapeKind) {
-        case 0: // Pair of opposing rounded petals
+        case 4: // Pair of opposing rounded petals
           float wide = r * 1.06f, tight = r * .36f;
           shapePath.addRoundRect(new RectF(cx-wide,cy-wide,cx+wide,cy+wide),
               new float[]{wide,wide,tight,tight,wide,wide,tight,tight},Path.Direction.CW);
@@ -1522,8 +1520,8 @@ public final class FluxCards {
         case 3: // 6-lobe scallop / Cookie 6
           buildScallop(cx, cy, r, 6, 0.085);
           break;
-        case 4: // 12-lobe expressive sunburst
-          buildScallop(cx, cy, r * 1.01f, 12, 0.055);
+        case 0: // Eight soft petals
+          buildScallop(cx, cy, r * 1.01f, 8, 0.079);
           break;
         case 5: // Rotated Gem / soft diamond
           buildSuperellipse(cx, cy, r * 0.91f, 3.2, Math.PI / 4.0);
@@ -1574,43 +1572,45 @@ public final class FluxCards {
     }
 
     private void buildPhonePath(int w, int h) {
-      phonePath.reset();
-      signal.reset();
-      // Rounded ear and mouth pieces joined by a curved diagonal grip.
-      phonePath.moveTo(3, 4);
-      phonePath.cubicTo(4, 2.6f, 6.8f, 1.6f, 8, 3.1f);
-      phonePath.lineTo(10.2f, 6.5f);
-      phonePath.quadTo(11.1f, 8, 9.7f, 9.2f);
-      phonePath.lineTo(8.5f, 10.3f);
-      phonePath.quadTo(10.3f, 14, 13.9f, 15.6f);
-      phonePath.lineTo(15.1f, 14.2f);
-      phonePath.quadTo(16.3f, 12.9f, 17.8f, 13.9f);
-      phonePath.lineTo(21, 16.1f);
-      phonePath.cubicTo(23.5f, 18.2f, 20, 22.4f, 17.3f, 21.7f);
-      phonePath.cubicTo(10.1f, 20.3f, 3.5f, 13.6f, 2.3f, 6.9f);
-      phonePath.quadTo(2, 5.1f, 3, 4);
+      // A single outward gesture: a broad receiver and a short northeast arrow.
+      // Cache both at their final resolution so scrolling only draws paths.
+      phonePath.rewind();
+      phonePath.moveTo(2.1f, 5.7f);
+      phonePath.cubicTo(2.2f, 3.9f, 4.2f, 2.1f, 6.1f, 2.1f);
+      phonePath.quadTo(7.2f, 2.1f, 7.8f, 3.4f);
+      phonePath.lineTo(9.6f, 7.2f);
+      phonePath.quadTo(10.1f, 8.3f, 9.1f, 9.3f);
+      phonePath.lineTo(7.8f, 10.6f);
+      phonePath.quadTo(9.5f, 14.2f, 13.4f, 16.2f);
+      phonePath.lineTo(14.7f, 14.9f);
+      phonePath.quadTo(15.7f, 13.9f, 16.8f, 14.4f);
+      phonePath.lineTo(20.6f, 16.2f);
+      phonePath.quadTo(21.9f, 16.8f, 21.9f, 17.9f);
+      phonePath.cubicTo(21.9f, 19.8f, 20.1f, 21.8f, 18.3f, 21.9f);
+      phonePath.cubicTo(11.7f, 22.1f, 1.9f, 12.3f, 2.1f, 5.7f);
       phonePath.close();
-      signal.moveTo(14.1f, 7);
-      signal.quadTo(16.7f, 7.4f, 17.1f, 10);
-      signal.moveTo(14, 2.7f);
-      signal.quadTo(20.3f, 3.6f, 21.3f, 10);
-      float side = Math.min(w,h);
-      haloRadius = side * .339f;
-      float size = side * .535f;
+
+      arrow.rewind();
+      arrow.moveTo(13.5f, 10.5f);
+      arrow.lineTo(20.2f, 3.8f);
+      arrow.moveTo(14.6f, 3.8f);
+      arrow.lineTo(20.2f, 3.8f);
+      arrow.lineTo(20.2f, 9.4f);
+
+      float size = Math.min(w,h) * .54f;
       Matrix m = new Matrix();
       m.setScale(size/24f, size/24f);
       m.postTranslate((w-size)/2f, (h-size)/2f);
       phonePath.transform(m);
-      signal.transform(m);
-      signalPaint.setStrokeWidth(size * .096f);
+      arrow.transform(m);
+      arrowPaint.setStrokeWidth(size * .105f);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
       canvas.drawPath(shapePath, bgPaint);
-      canvas.drawCircle(getWidth()/2f,getHeight()/2f,haloRadius,halo);
       canvas.drawPath(phonePath, iconPaint);
-      canvas.drawPath(signal, signalPaint);
+      canvas.drawPath(arrow, arrowPaint);
     }
   }
 
@@ -1764,8 +1764,8 @@ public final class FluxCards {
   private static void spring(View v, boolean pressed) {
     v.animate().cancel();
     boolean dial = v instanceof Md3eCallButton;
-    float scale = pressed ? (dial ? .83f : .95f) : 1f;
-    float tilt = pressed && dial ? -12f : 0;
+    float scale = pressed ? (dial ? .91f : .95f) : 1f;
+    float tilt = pressed && dial ? -5f : 0;
     int ms = duration(v, pressed ? 90 : 395);
     if (ms <= 1) {
       v.setScaleX(1); v.setScaleY(1); v.setRotation(0); return;
