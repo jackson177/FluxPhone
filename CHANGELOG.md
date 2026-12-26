@@ -1,3 +1,16 @@
+# Flux Phone 2.32 → 2.33
+
+Version code 44 · Android 12+
+
+Menu now lives in the navigation bar. Open it to change settings, switch directly to Contacts, then come back to the same place in Menu. Back takes you to Recents.
+
+- A new three-line Menu icon fills as the selection pill arrives. The moving pill follows your chosen tab order.
+- Favorite cards have larger handset icons and spring feedback when you swipe or press. A canceled swipe returns to the selected contact.
+- The Calls, Missed and Talk time segments respond to touch. The Keypad button expands faster on the way back up.
+- The header has a smaller Flux logo and keeps the accent ring around your profile photo.
+
+---
+
 # Flux Phone 2.31 → 2.32
 
 versionCode 42 → 43, versionName 2.31 → 2.32.

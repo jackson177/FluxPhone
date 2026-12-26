@@ -1,5 +1,5 @@
 """Run only on a fresh test emulator. Never dial a number."""
-import base64, re, subprocess, time
+import re, subprocess, time
 from xml.etree import ElementTree as ET
 
 def adb(*args):
@@ -25,12 +25,6 @@ def tap(nodes,name):
     l,t,r,b=map(int,re.findall(r'\d+',node['bounds']))
     adb('shell','input','tap',str((l+r)//2),str((t+b)//2))
     return screen()
-
-def frame(name):
-    png=adb('exec-out','screencap','-p')
-    jpg=subprocess.check_output(['convert','png:-','-resize','432x','-quality','90','jpg:-'],input=png)
-    data=base64.b64encode(jpg).decode()
-    for i in range(0,len(data),2800):print('screen-'+name,data[i:i+2800])
 
 # Synthetic fixtures on a disposable emulator. Keep these outside the APK.
 def examples():
@@ -58,17 +52,14 @@ try:
     adb('shell','am','start','-W','-n','app.flux.phone/.Main')
     time.sleep(3)
     nodes=screen()
-    frame('recents')
     nodes=tap(nodes,'Menu')
     assert find(nodes,'Appearance Studio') and find(nodes,'Recents')
     assert not find(nodes,'Keypad')
     def bounds(name):
         return list(map(int,re.findall(r'\d+',find(nodes,name)['bounds'])))
     assert bounds('flux menu')[3] <= bounds('You and your phone')[1]
-    frame('menu')
     nodes=tap(nodes,'Contacts')
     assert not find(nodes,'Appearance Studio')
-    frame('contacts')
     nodes=tap(nodes,'Menu')
     assert find(nodes,'Home and navigation')
     adb('shell','input','keyevent','BACK')
