@@ -1,12 +1,108 @@
-<h1 align="center">Flux Phone</h1>
-<p align="center">An Android dialer with favorite contacts, call history, a keypad and call statistics.</p>
 <p align="center">
-  <a href="https://github.com/jackson177/FluxPhone/releases/download/v2.34/FluxPhone.apk"><strong>Download Flux Phone 2.34</strong></a> ·
+  <img src="docs/icon.svg" width="128" alt="Flux Phone app icon">
+</p>
+
+<h1 align="center">Flux Phone</h1>
+
+<p align="center">An Android dialer with favorite contacts, call history, a keypad and call statistics.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-12%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 12 or newer">
+  <img src="https://img.shields.io/badge/Version-2.34-367AFA?style=flat-square" alt="Version 2.34">
+</p>
+
+<p align="center">
+  <a href="https://github.com/jackson177/FluxPhone/releases/download/v2.34/FluxPhone.apk"><img src="https://img.shields.io/badge/Download-Flux%20Phone%202.34-367AFA?style=for-the-badge&logo=android&logoColor=white" alt="Download Flux Phone 2.34"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/jackson177/FluxPhone/releases/tag/v2.34">Release notes and checksum</a> ·
   <a href="https://github.com/jackson177/FluxPhone/issues">Report an issue</a>
 </p>
 
-## New in 2.34
+<p align="center">
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#permissions-and-optional-tools">Permissions</a> ·
+  <a href="#building-from-source">Build</a>
+</p>
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/recents.webp"><img src="docs/screenshots/recents.webp" width="250" alt="Recents screen in Flux Phone"></a><br>
+      <strong>Recents</strong><br>
+      <sub>Favorite contacts, call statistics and today’s history.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/preview.webp"><img src="docs/screenshots/preview.webp" width="250" alt="Incoming call screen in Flux Phone"></a><br>
+      <strong>Incoming call</strong><br>
+      <sub>Caller artwork with a slide to answer.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/keypad.webp"><img src="docs/screenshots/keypad.webp" width="250" alt="Keypad screen in Flux Phone"></a><br>
+      <strong>Keypad</strong><br>
+      <sub>Dial a number without leaving your recents.</sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><strong>See 7 more screenshots</strong></summary>
+<br>
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/contacts.webp"><img src="docs/screenshots/contacts.webp" width="250" alt="Contacts screen in Flux Phone"></a><br>
+      <strong>Contacts</strong><br>
+      <sub>Search and jump through the alphabetical index.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/recordings.webp"><img src="docs/screenshots/recordings.webp" width="250" alt="Recordings screen in Flux Phone"></a><br>
+      <strong>Recordings</strong><br>
+      <sub>Find and play your call recordings.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/menu.webp"><img src="docs/screenshots/menu.webp" width="250" alt="Menu screen in Flux Phone"></a><br>
+      <strong>Menu</strong><br>
+      <sub>Appearance, navigation and calling settings.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/tools.webp"><img src="docs/screenshots/tools.webp" width="250" alt="In-call tools screen in Flux Phone"></a><br>
+      <strong>In-call tools</strong><br>
+      <sub>Record, hold, add a call or take notes.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/ended.webp"><img src="docs/screenshots/ended.webp" width="250" alt="Call ended screen in Flux Phone"></a><br>
+      <strong>Call ended</strong><br>
+      <sub>Call back, set a reminder or add notes.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/incoming.webp"><img src="docs/screenshots/incoming.webp" width="250" alt="Call layout screen in Flux Phone"></a><br>
+      <strong>Call layout</strong><br>
+      <sub>Choose a photo shape and an answer gesture.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/profile.webp"><img src="docs/screenshots/profile.webp" width="250" alt="Profile screen in Flux Phone"></a><br>
+      <strong>Profile</strong><br>
+      <sub>Your contact card, shown with private fields hidden.</sub>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+These device screenshots use sample names, avatars and call data to protect privacy.
+
+<details>
+<summary><strong>New in 2.34</strong></summary>
 
 Switching between Recents, Recordings and Contacts keeps the list centered. Favorite cards now have two-tone ringing handset icons with photo-colored frames.
 
@@ -14,28 +110,7 @@ Switching between Recents, Recordings and Contacts keeps the list centered. Favo
 
 Swipe through your favorites to see each contact’s call button spring into place. Press and hold a card for contact options. Tapping the active card or its handset places a call.
 
-## Screenshots
-
-<p align="center">
-  <a href="docs/screenshots/recents.webp"><img src="docs/screenshots/recents.webp" width="31%" alt="Recent calls and favorite contacts"></a>
-  <a href="docs/screenshots/preview.webp"><img src="docs/screenshots/preview.webp" width="31%" alt="Incoming call preview with a shaped caller image"></a>
-  <a href="docs/screenshots/keypad.webp"><img src="docs/screenshots/keypad.webp" width="31%" alt="Keypad with a call button"></a>
-</p>
-
-<p align="center">
-  <a href="docs/screenshots/contacts.webp"><img src="docs/screenshots/contacts.webp" width="23%" alt="Contact search and alphabetical index"></a>
-  <a href="docs/screenshots/recordings.webp"><img src="docs/screenshots/recordings.webp" width="23%" alt="Call recordings"></a>
-  <a href="docs/screenshots/menu.webp"><img src="docs/screenshots/menu.webp" width="23%" alt="Menu tab"></a>
-  <a href="docs/screenshots/profile.webp"><img src="docs/screenshots/profile.webp" width="23%" alt="Profile card with private fields hidden"></a>
-</p>
-
-<p align="center">
-  <a href="docs/screenshots/incoming.webp"><img src="docs/screenshots/incoming.webp" width="31%" alt="Caller photo shapes and answer gestures"></a>
-  <a href="docs/screenshots/tools.webp"><img src="docs/screenshots/tools.webp" width="31%" alt="In-call tools"></a>
-  <a href="docs/screenshots/ended.webp"><img src="docs/screenshots/ended.webp" width="31%" alt="Call summary and reminders"></a>
-</p>
-
-These device screenshots use sample names, avatars and call data to protect privacy.
+</details>
 
 ## Getting started
 
