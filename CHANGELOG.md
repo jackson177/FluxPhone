@@ -1,3 +1,11 @@
+## Flux Phone 2.35
+
+- **Actually pause music instead of only muting it during calls (`FluxCards.pauseActiveMediaSessions`, `recheckMusicPause`)**:
+  - Sends direct `MediaController.dispatchMediaButtonEvent(KEYCODE_MEDIA_PAUSE)` on retries for players that ignore `transportControls.pause()` or `AudioManager.dispatchMediaKeyEvent()`.
+  - Adds a `KEYCODE_MEDIA_PLAY_PAUSE` fallback at `700 ms` if `isMusicActive()` is still `true` after `KEYCODE_MEDIA_PAUSE`, plus a third pause check at `1500 ms` so tracks stay paused at their exact timestamp (e.g. `1:12`) instead of playing silently while muted.
+
+---
+
 ## Flux Phone 2.34
 
 - **Stable tabs.** Recents, Recordings and Contacts now fade in without sliding sideways. Switching tabs quickly can no longer leave the list shifted to one side. The navigation pill still moves.

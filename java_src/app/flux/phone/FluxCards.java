@@ -98,6 +98,7 @@ public final class FluxCards {
   private static String pausedMediaPkg = null;
   private static Runnable pendingPause1 = null;
   private static Runnable pendingPause2 = null;
+  private static Runnable pendingPause3 = null;
   private static Runnable pendingResume = null;
 
   private FluxCards() {}
@@ -142,15 +143,17 @@ public final class FluxCards {
       }
 
       // Guard against car BT head units / media players resuming A2DP right after routing changes.
-      pendingPause1 = () -> recheckMusicPause(app, gen, false);
-      pendingPause2 = () -> recheckMusicPause(app, gen, true);
+      pendingPause1 = () -> recheckMusicPause(app, gen, false, false);
+      pendingPause2 = () -> recheckMusicPause(app, gen, true, true);
+      pendingPause3 = () -> recheckMusicPause(app, gen, true, false);
       MAIN.postDelayed(pendingPause1, 250L);
       MAIN.postDelayed(pendingPause2, 700L);
+      MAIN.postDelayed(pendingPause3, 1500L);
     } catch (Throwable ignored) {
     }
   }
 
-  private static void pauseActiveMediaSessions(Context app) {
+  private static void pauseActiveMediaSessions(Context app, boolean sendMediaBtn) {
     try {
       MediaSessionManager msm =
           (MediaSessionManager) app.getSystemService(Context.MEDIA_SESSION_SERVICE);
@@ -173,7 +176,20 @@ public final class FluxCards {
               pausedMediaPkg = pkg;
             }
           }
-          mc.getTransportControls().pause();
+          try {
+            mc.getTransportControls().pause();
+          } catch (Throwable ignored) {
+          }
+          if (sendMediaBtn) {
+            try {
+              long now = SystemClock.uptimeMillis();
+              mc.dispatchMediaButtonEvent(
+                  new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+              mc.dispatchMediaButtonEvent(
+                  new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+            } catch (Throwable ignored) {
+            }
+          }
         }
       }
     } catch (Throwable ignored) {
@@ -181,17 +197,32 @@ public final class FluxCards {
     }
   }
 
-  private static synchronized void recheckMusicPause(Context app, int gen, boolean allowMute) {
+  private static void pauseActiveMediaSessions(Context app) {
+    pauseActiveMediaSessions(app, false);
+  }
+
+  private static synchronized void recheckMusicPause(
+      Context app, int gen, boolean allowMute, boolean sendToggleFallback) {
     if (!callActive || gen != callFocusGen) return;
     try {
       AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
       if (am == null) return;
-      pauseActiveMediaSessions(app);
+      pauseActiveMediaSessions(app, true);
       if (am.isMusicActive()) {
         if (callFocusReq != null) {
           am.requestAudioFocus(callFocusReq);
         }
         sendMediaPause(app, am);
+        if (sendToggleFallback) {
+          try {
+            long now = SystemClock.uptimeMillis();
+            am.dispatchMediaKeyEvent(
+                new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0));
+            am.dispatchMediaKeyEvent(
+                new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0));
+          } catch (Throwable ignored) {
+          }
+        }
         if (allowMute && !didMuteMusic) {
           if (Build.VERSION.SDK_INT >= 23 && !am.isStreamMute(AudioManager.STREAM_MUSIC)) {
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0);
@@ -232,6 +263,10 @@ public final class FluxCards {
     if (pendingPause2 != null) {
       MAIN.removeCallbacks(pendingPause2);
       pendingPause2 = null;
+    }
+    if (pendingPause3 != null) {
+      MAIN.removeCallbacks(pendingPause3);
+      pendingPause3 = null;
     }
   }
 
