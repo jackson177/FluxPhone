@@ -101,6 +101,27 @@ try:
     nodes=tap(nodes,'Recents')
     aligned(nodes)
     print('Phone navigation PASSED')
+
+    # Exercise real touch input on the custom-drawn 3 x 4 keypad, never Call.
+    nodes=tap(nodes,'Keypad')
+    def assert_number(nodes, expected):
+        fields=[n['text'] for n in nodes if n['class']=='android.widget.EditText']
+        assert fields == [expected], (fields, expected)
+    assert_number(nodes,'')
+    assert find(nodes,'Delete')
+    for digit, expected in [('8','8'),('5','85'),('0','850')]:
+        pad=find(nodes,'Dialpad')
+        assert pad, 'Dialpad missing'
+        l,t,r,b=map(int,re.findall(r'\d+',pad['bounds']))
+        row,col=divmod('123456789*0#'.index(digit),3)
+        x=l+(2*col+1)*(r-l)//6
+        y=t+(2*row+1)*(b-t)//8
+        adb('shell','input','tap',str(x),str(y))
+        nodes=screen()
+        assert_number(nodes,expected)
+    nodes=tap(nodes,'Delete')
+    assert_number(nodes,'85')
+    print('Keypad input and delete PASSED')
 except Exception:
     print(adb('logcat','-d','-b','crash','-t','40').decode()[-2400:])
     print([(n['text'],n['content-desc']) for n in screen()][:50])

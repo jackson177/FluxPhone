@@ -213,7 +213,7 @@
         }
     .end annotation
 
-    invoke-virtual {p1}, Landroid/widget/LinearLayout;->removeAllViews()V
+    # Append below the caller's number field, suggestions and delete control.
 
     iget-object v0, p0, Lapp/flux/phone/Base;->prefs:Landroid/content/SharedPreferences;
 
